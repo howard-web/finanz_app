@@ -47,3 +47,14 @@ next-env.d.ts
 .env
 /prisma/*.db
 /prisma/*.db-journal
+
+# Persönlicher Workflow (Clowdex) – nicht veröffentlichen
+/.claude/
+/.mcp.json
+/CLAUDE.local.md
+/SETUP.md
+/Haftungsauschluss.md
+/Task Board.md
+/Scratchpad.md
+/Daily Notes/
+/Chatverlauf.txt
