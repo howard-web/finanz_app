@@ -56,7 +56,10 @@ Lokale Web-App für den Überblick über die eigenen Finanzen: mehrere Konten (G
 - Heller und dunkler Modus (folgt auf Wunsch dem Betriebssystem)
 - Große, gut lesbare Schrift; funktioniert auch auf schmalen Bildschirmen
 
-<img src="docs/screenshots/portfolio-dunkel.jpg" alt="Portfolio im dunklen Modus" width="100%">
+<p>
+  <img src="docs/screenshots/konten-dunkel.jpg" alt="Konten im dunklen Modus" width="49%">
+  <img src="docs/screenshots/portfolio-dunkel.jpg" alt="Portfolio im dunklen Modus" width="49%">
+</p>
 
 ## Schnellstart
 

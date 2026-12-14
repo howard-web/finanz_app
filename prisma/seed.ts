@@ -22,10 +22,10 @@ async function main() {
   const giro = await db.account.create({
     data: { name: "Girokonto", kind: "CHECKING", openingBalanceCents: 245000, openingBalanceDate: d(3, 0), sortOrder: 0 },
   });
-  await db.account.create({
+  const tagesgeld = await db.account.create({
     data: { name: "Tagesgeld", kind: "DAILY", openingBalanceCents: 800000, openingBalanceDate: d(3, 0), sortOrder: 1 },
   });
-  await db.account.create({
+  const autokredit = await db.account.create({
     data: { name: "Autokredit", kind: "LOAN", openingBalanceCents: -1250000, openingBalanceDate: d(3, 0), sortOrder: 2 },
   });
   await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
@@ -38,6 +38,14 @@ async function main() {
       { amountCents: 1399, type: "EXPENSE", category: "Abo", note: "Netflix", interval: "MONTHLY", startDate: d(3, 15), nextDue: d(3, 15), accountId: giro.id },
       { amountCents: 1099, type: "EXPENSE", category: "Abo", note: "Spotify", interval: "MONTHLY", startDate: d(3, 20), nextDue: d(3, 20), accountId: giro.id },
       { amountCents: 8990, type: "EXPENSE", category: "Abo", note: "Amazon Prime", interval: "YEARLY", startDate: d(2, 10), nextDue: d(2, 10), accountId: giro.id },
+    ],
+  });
+
+  // Wiederkehrende Umbuchungen: Sparplan und Kreditrate (zählen nicht als Ausgabe)
+  await db.recurringRule.createMany({
+    data: [
+      { amountCents: 30000, type: "TRANSFER", category: "Umbuchung", note: "Sparplan", interval: "MONTHLY", startDate: d(3, 2), nextDue: d(3, 2), accountId: giro.id, toAccountId: tagesgeld.id },
+      { amountCents: 32500, type: "TRANSFER", category: "Umbuchung", note: "Kreditrate", interval: "MONTHLY", startDate: d(3, 5), nextDue: d(3, 5), accountId: giro.id, toAccountId: autokredit.id },
     ],
   });
 
