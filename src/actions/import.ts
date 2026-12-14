@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { getDefaultAccountId } from "@/lib/accounts";
 import { db } from "@/lib/db";
 import { categoriesFor, type TransactionType } from "@/lib/categories";
 import { parseDateInput } from "@/lib/dates";
@@ -121,6 +120,7 @@ const importSchema = z.object({
   selections: z
     .array(z.object({ index: z.number().int().min(0), category: z.string().min(1) }))
     .min(1, "noRowsSelected"),
+  accountId: z.string().min(1, "accountMissing"),
 });
 
 export type ImportResult =
@@ -134,15 +134,18 @@ export type ImportResult =
 export async function importTransactions(input: {
   rows: ParsedRow[];
   selections: { index: number; category: string }[];
+  accountId: string;
 }): Promise<ImportResult> {
   const parsed = importSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: { key: parsed.error.issues[0]?.message ?? "invalid" } };
   }
-  const { rows, selections } = parsed.data;
+  const { rows, selections, accountId } = parsed.data;
+  if ((await db.account.count({ where: { id: accountId } })) === 0) {
+    return { ok: false, message: { key: "accountMissing" } };
+  }
   const keys = buildImportKeys(rows);
   const batch = randomUUID();
-  const accountId = await getDefaultAccountId();
 
   const data = [];
   for (const { index, category } of selections) {

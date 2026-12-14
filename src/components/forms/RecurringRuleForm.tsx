@@ -49,6 +49,18 @@ export function RecurringRuleForm({ action, defaults, accounts, transfer = false
           ))}
         </div>
       )}
+      {!transfer && accounts.length > 1 && (
+        <div>
+          <label htmlFor="accountId" className="field-label">{t.common.account}</label>
+          <select id="accountId" name="accountId" key={v.accountId} defaultValue={v.accountId} className="field">
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </select>
+          <FieldError state={state} name="accountId" />
+        </div>
+      )}
+      {!transfer && accounts.length <= 1 && <input type="hidden" name="accountId" value={v.accountId} />}
       <div className="grid grid-cols-2 gap-3">
         {!transfer && (
           <div>

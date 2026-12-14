@@ -150,6 +150,8 @@ export const de = {
     cannotDelete: "Löschen ist nicht möglich, solange {count} Buchungen oder Abos zu diesem Konto gehören. Archivieren geht immer.",
   },
   cashflow: {
+    accountFilterLabel: "Konto",
+    allAccounts: "Alle Konten",
     transfers: "Umbuchungen",
     title: "Cashflow",
     newBooking: "Neue Buchung",
@@ -177,6 +179,9 @@ export const de = {
     recurringHint: "Fällige Buchungen werden automatisch angelegt, auch rückwirkend ab dem Startdatum.",
   },
   recurring: {
+    convertTitle: "In Umbuchung umwandeln",
+    convertHint: "Für Sparraten oder Kreditraten, die auf ein eigenes Konto gehen. Künftige Termine werden als Umbuchung gebucht und zählen nicht mehr als Ausgabe oder Fixkosten. Bereits gebuchte Termine bleiben unverändert.",
+    convertButton: "Umwandeln",
     title: "Abos & Daueraufträge",
     newViaCashflow: "+ Neu (über Cashflow)",
     empty: "Noch keine wiederkehrenden Buchungen. Lege eine Buchung im Cashflow an und setze den Haken bei „Wiederkehrend“.",
@@ -267,6 +272,7 @@ export const de = {
     bookedNote: "Dividende {symbol}: {shares} × {perShare} {currency} (brutto {gross})",
   },
   import: {
+    intoAccount: "Auf Konto",
     title: "Kontoauszug importieren",
     historyTitle: "Letzte Importe",
     historyRow: "{count} Buchungen",

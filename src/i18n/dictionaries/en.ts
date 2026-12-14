@@ -152,6 +152,8 @@ export const en: Dictionary = {
     cannotDelete: "Cannot be deleted while {count} bookings or subscriptions belong to this account. Archiving is always possible.",
   },
   cashflow: {
+    accountFilterLabel: "Account",
+    allAccounts: "All accounts",
     transfers: "Transfers",
     title: "Cash flow",
     newBooking: "New booking",
@@ -179,6 +181,9 @@ export const en: Dictionary = {
     recurringHint: "Due bookings are created automatically, including past dates from the start date.",
   },
   recurring: {
+    convertTitle: "Convert to transfer",
+    convertHint: "For savings or loan payments that go to one of your own accounts. Future dates are booked as transfers and no longer count as spending or fixed costs. Bookings already made stay unchanged.",
+    convertButton: "Convert",
     title: "Subscriptions & standing orders",
     newViaCashflow: "+ New (via cash flow)",
     empty: "No recurring bookings yet. Add a booking in cash flow and tick “Recurring”.",
@@ -269,6 +274,7 @@ export const en: Dictionary = {
     bookedNote: "Dividend {symbol}: {shares} × {perShare} {currency} (gross {gross})",
   },
   import: {
+    intoAccount: "Into account",
     title: "Import bank statement",
     historyTitle: "Recent imports",
     historyRow: "{count} bookings",

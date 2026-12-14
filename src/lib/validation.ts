@@ -96,6 +96,7 @@ export const transferRuleUpdateSchema = z
 
 export const recurringRuleUpdateSchema = withCategoryCheck(
   z.object({
+    accountId: z.string().min(1, "accountMissing"),
     amount: amountCents,
     type: z.enum(TRANSACTION_TYPES, { message: "typeMissing" }),
     category: z.string().min(1, "categoryMissing"),

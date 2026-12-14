@@ -24,7 +24,7 @@ export async function MonthFilter({
       <Link href={`${base}?month=${shiftMonth(month, -1)}${extra}`} className="btn-secondary px-3" aria-label={t.common.prevMonth}>
         ←
       </Link>
-      <span className="min-w-36 text-center text-sm font-medium">{fmt.month(month)}</span>
+      <span className="min-w-36 text-center text-sm font-medium whitespace-nowrap">{fmt.month(month)}</span>
       <Link href={`${base}?month=${shiftMonth(month, 1)}${extra}`} className="btn-secondary px-3" aria-label={t.common.nextMonth}>
         →
       </Link>

@@ -7,6 +7,7 @@ import { PageHeader, Skeleton } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { tf } from "@/i18n/translate";
 import { db } from "@/lib/db";
+import { getAccounts, getDefaultAccountId } from "@/lib/accounts";
 
 export default async function ImportPage() {
   const { t } = await getI18n();
@@ -14,13 +15,21 @@ export default async function ImportPage() {
     <>
       <PageHeader title={t.import.title} />
       <div className="grid gap-8">
-        <ImportWizard />
+        <Suspense fallback={<Skeleton className="h-64" />}>
+          <Wizard />
+        </Suspense>
         <Suspense fallback={<Skeleton className="h-24" />}>
           <ImportHistory />
         </Suspense>
       </div>
     </>
   );
+}
+
+async function Wizard() {
+  await connection();
+  const [accounts, defaultAccountId] = await Promise.all([getAccounts(), getDefaultAccountId()]);
+  return <ImportWizard accounts={accounts.map(({ id, name }) => ({ id, name }))} defaultAccountId={defaultAccountId} />;
 }
 
 async function ImportHistory() {

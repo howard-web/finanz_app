@@ -10,6 +10,7 @@ import { getI18n } from "@/i18n/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getAccounts, getDefaultAccountId } from "@/lib/accounts";
+import { AccountFilter } from "@/components/AccountFilter";
 import { getMonthTotals } from "@/lib/cashflow";
 import { getTransferRoutes } from "@/lib/transfers";
 import { currentMonth, isValidMonth, monthRange, toDateInput, todayUTC } from "@/lib/dates";
@@ -60,29 +61,44 @@ async function NewTransactionForm({ submitLabel }: { submitLabel: string }) {
 
 async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/transactions">["searchParams"] }) {
   await connection();
-  const { t, fmt } = await getI18n();
-  const { month: monthParam, type: typeParam } = await searchParams;
+  const { t, fmt, href } = await getI18n();
+  const { month: monthParam, type: typeParam, account: accountParam } = await searchParams;
   const month = isValidMonth(monthParam) ? monthParam : currentMonth();
-  const filter = typeof typeParam === "string" && typeParam in TYPE_FILTERS ? (typeParam as TypeFilter) : "all";
+  const filter = typeof typeParam === "string" && typeParam in TYPE_LABEL_KEYS ? (typeParam as TypeFilter) : "all";
 
   await materializeRecurring();
+  const accounts = await getAccounts({ includeArchived: true });
+  // Unbekannte Konto-IDs ignorieren
+  const accountId = accounts.some((a) => a.id === accountParam) ? (accountParam as string) : null;
   const { start, end } = monthRange(month);
   const [transactions, totals] = await Promise.all([
     db.transaction.findMany({
-      where: { date: { gte: start, lt: end }, ...TYPE_FILTERS[filter] },
+      where: { date: { gte: start, lt: end }, ...typeWhere(filter, accountId) },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: { account: { select: { name: true } } },
     }),
-    getMonthTotals(month),
+    getMonthTotals(month, accountId),
   ]);
-  const accountCount = await db.account.count();
   const routes = await getTransferRoutes(transactions.flatMap((tx) => (tx.transferId ? [tx.transferId] : [])));
+  const query = (over: { type?: TypeFilter; account?: string | null; month?: string | null }) =>
+    buildQuery({ month, type: filter, account: accountId, ...over });
 
   return (
     <section className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TypeFilterButtons month={month} active={filter} />
-        <MonthFilter month={month} basePath="/transactions" query={filter === "all" ? "" : `type=${filter}`} />
+      {/* Monatsauswahl in eigener Zeile, damit „Heute“ (nur in anderen Monaten) nichts umbrechen lässt */}
+      <MonthFilter month={month} basePath="/transactions" query={query({ month: null })} />
+      <div className="flex flex-wrap items-center gap-2">
+        <TypeFilterButtons active={filter} hrefFor={(type) => withQuery(href("/transactions"), query({ type }))} />
+        {accounts.length > 1 && (
+          <AccountFilter
+            label={t.cashflow.accountFilterLabel}
+            allLabel={t.cashflow.allAccounts}
+            accounts={accounts.map(({ id, name }) => ({ id, name }))}
+            value={accountId ?? ""}
+            baseHref={href("/transactions")}
+            query={query({ account: null })}
+          />
+        )}
       </div>
       <div className="grid grid-cols-3 gap-3">
         <StatCard label={t.cashflow.income} value={fmt.cents(totals.income)} tone={totals.income > 0 ? "positive" : "neutral"} />
@@ -94,52 +110,66 @@ async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
         />
       </div>
       <div className="card p-2">
-        <TransactionList transactions={transactions} showAccount={accountCount > 1} transferRoutes={routes} />
+        <TransactionList
+          transactions={transactions}
+          showAccount={accounts.length > 1 && !accountId}
+          transferRoutes={routes}
+          accountView={accountId !== null}
+        />
       </div>
     </section>
   );
 }
 
 /**
- * Filter der Buchungsliste; Schlüssel = Wert von `?type=`.
- * Eine Umbuchung erscheint als eine Zeile (ihr Abgang), Einnahmen/Ausgaben ohne Umbuchungen.
+ * Filter der Buchungsliste (`?type=`), optional auf ein Konto (`?account=`) beschränkt.
+ * Ohne Konto erscheint eine Umbuchung als eine Zeile (ihr Abgang); mit Konto die Hälfte
+ * dieses Kontos (wie auf dem Kontoauszug). Einnahmen/Ausgaben immer ohne Umbuchungen.
  */
-const TYPE_FILTERS: Record<"all" | "income" | "expense" | "transfer", Prisma.TransactionWhereInput> = {
-  all: { OR: [{ transferId: null }, { type: "EXPENSE" }] },
-  income: { type: "INCOME", transferId: null },
-  expense: { type: "EXPENSE", transferId: null },
-  transfer: { type: "EXPENSE", transferId: { not: null } },
-};
-type TypeFilter = keyof typeof TYPE_FILTERS;
+function typeWhere(filter: TypeFilter, accountId: string | null): Prisma.TransactionWhereInput {
+  const acc = accountId ? { accountId } : {};
+  switch (filter) {
+    case "income":
+      return { ...acc, type: "INCOME", transferId: null };
+    case "expense":
+      return { ...acc, type: "EXPENSE", transferId: null };
+    case "transfer":
+      return accountId ? { accountId, transferId: { not: null } } : { type: "EXPENSE", transferId: { not: null } };
+    default:
+      return accountId ? { accountId } : { OR: [{ transferId: null }, { type: "EXPENSE" }] };
+  }
+}
 
-async function TypeFilterButtons({ month, active }: { month: string; active: TypeFilter }) {
-  const { t, href } = await getI18n();
-  const labels: Record<TypeFilter, string> = {
-    all: t.cashflow.filterAll,
-    income: t.cashflow.income,
-    expense: t.cashflow.expenses,
-    transfer: t.cashflow.transfers,
-  };
+const TYPE_LABEL_KEYS = { all: "filterAll", income: "income", expense: "expenses", transfer: "transfers" } as const;
+type TypeFilter = keyof typeof TYPE_LABEL_KEYS;
+
+/** Query-String aus den aktiven Filtern; Standardwerte werden weggelassen. */
+function buildQuery(p: { month: string | null; type: TypeFilter; account: string | null }) {
+  const params = new URLSearchParams();
+  if (p.month && p.month !== currentMonth()) params.set("month", p.month);
+  if (p.type !== "all") params.set("type", p.type);
+  if (p.account) params.set("account", p.account);
+  return params.toString();
+}
+
+const withQuery = (base: string, qs: string) => (qs ? `${base}?${qs}` : base);
+
+async function TypeFilterButtons({ active, hrefFor }: { active: TypeFilter; hrefFor: (type: TypeFilter) => string }) {
+  const { t } = await getI18n();
   return (
     <div className="flex gap-1" role="group" aria-label={t.cashflow.filterLabel}>
-      {(Object.keys(TYPE_FILTERS) as TypeFilter[]).map((key) => {
-        const params = new URLSearchParams();
-        if (month !== currentMonth()) params.set("month", month);
-        if (key !== "all") params.set("type", key);
-        const qs = params.toString();
-        return (
-          <Link
-            key={key}
-            href={qs ? `${href("/transactions")}?${qs}` : href("/transactions")}
-            aria-current={active === key ? "page" : undefined}
-            className={`rounded-md px-2.5 py-1 text-sm font-medium ${
-              active === key ? "bg-ink text-canvas" : "text-ink-2 hover:bg-surface-2"
-            }`}
-          >
-            {labels[key]}
-          </Link>
-        );
-      })}
+      {(Object.keys(TYPE_LABEL_KEYS) as TypeFilter[]).map((key) => (
+        <Link
+          key={key}
+          href={hrefFor(key)}
+          aria-current={active === key ? "page" : undefined}
+          className={`rounded-md px-2.5 py-1 text-sm font-medium ${
+            active === key ? "bg-ink text-canvas" : "text-ink-2 hover:bg-surface-2"
+          }`}
+        >
+          {t.cashflow[TYPE_LABEL_KEYS[key]]}
+        </Link>
+      ))}
     </div>
   );
 }

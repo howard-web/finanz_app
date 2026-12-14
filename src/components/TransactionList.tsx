@@ -16,10 +16,13 @@ export async function TransactionList({
   transactions,
   showAccount = false,
   transferRoutes,
+  accountView = false,
 }: {
   transactions: Row[];
   showAccount?: boolean;
   transferRoutes?: Map<string, { from: string; to: string }>;
+  /** Ansicht eines einzelnen Kontos: Umbuchungen mit Vorzeichen (Zugang +, Abgang −). */
+  accountView?: boolean;
 }) {
   const { t, fmt, href } = await getI18n();
   if (transactions.length === 0) {
@@ -41,7 +44,7 @@ export async function TransactionList({
           {transactions.map((tx) => {
             const route = tx.transferId ? transferRoutes?.get(tx.transferId) : undefined;
             const amountClass = tx.transferId ? "text-ink" : tx.type === "INCOME" ? "text-pos" : "text-neg";
-            const sign = tx.transferId ? "" : tx.type === "INCOME" ? "+" : "−";
+            const sign = tx.transferId && !accountView ? "" : tx.type === "INCOME" ? "+" : "−";
             return (
             <tr key={tx.id} className="hover:bg-surface-2">
               <td className="td-cell whitespace-nowrap text-ink-2 tabular-nums">{fmt.date(tx.date)}</td>

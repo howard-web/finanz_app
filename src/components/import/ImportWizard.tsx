@@ -32,7 +32,13 @@ const STATUS_CLASS: Record<RowStatus, string> = {
 
 const isoToDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-export function ImportWizard() {
+type Props = {
+  /** Wählbare Zielkonten; bei nur einem Konto wird keine Auswahl angezeigt. */
+  accounts: { id: string; name: string }[];
+  defaultAccountId: string;
+};
+
+export function ImportWizard({ accounts, defaultAccountId }: Props) {
   const { t, fmt, href } = useI18n();
   const im = t.import;
   const shortDate = (iso: string) => fmt.date(isoToDate(iso));
@@ -53,6 +59,7 @@ export function ImportWizard() {
   const [result, setResult] = useState<Extract<ImportResult, { ok: true }> | null>(null);
   const [undone, setUndone] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
+  const [accountId, setAccountId] = useState(defaultAccountId);
 
   const header = file?.raw[headerIndex] ?? [];
   const extracted = useMemo(
@@ -144,7 +151,7 @@ export function ImportWizard() {
       .filter((c) => c.include && analysis![c.index].status !== "imported")
       .map(({ index, category }) => ({ index, category }));
     startTransition(async () => {
-      const res = await importTransactions({ rows: extracted.rows, selections });
+      const res = await importTransactions({ rows: extracted.rows, selections, accountId });
       if (res.ok) setResult(res);
       else setError(translateMsg(t, res.message));
     });
@@ -323,7 +330,17 @@ export function ImportWizard() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {accounts.length > 1 && (
+                <label className="flex items-center gap-2 text-sm text-ink-2">
+                  {im.intoAccount}
+                  <select className="field w-auto py-1" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <span className="text-sm text-ink-2">{tf(im.selected, { count: selectedCount })}</span>
               <button type="button" className="btn-primary" disabled={selectedCount === 0 || pending} onClick={runImport}>
                 {pending ? im.importing : tf(im.importCount, { count: selectedCount })}

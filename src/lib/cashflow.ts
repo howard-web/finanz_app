@@ -3,11 +3,12 @@ import { db } from "@/lib/db";
 import { monthRange } from "@/lib/dates";
 import { INTERVALS_PER_YEAR, type RecurringInterval } from "@/lib/categories";
 
-export async function getMonthTotals(month: string) {
+/** Einnahmen/Ausgaben eines Monats ohne Umbuchungen; optional nur für ein Konto. */
+export async function getMonthTotals(month: string, accountId?: string | null) {
   const { start, end } = monthRange(month);
   const groups = await db.transaction.groupBy({
     by: ["type"],
-    where: { date: { gte: start, lt: end }, transferId: null },
+    where: { date: { gte: start, lt: end }, transferId: null, ...(accountId && { accountId }) },
     _sum: { amountCents: true },
   });
   const income = groups.find((g) => g.type === "INCOME")?._sum.amountCents ?? 0;

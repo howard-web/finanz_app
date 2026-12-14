@@ -44,6 +44,7 @@ async function RecurringList() {
     getMonthlyFixedCostsCents(),
   ]);
 
+  const multipleAccounts = (await db.account.count()) > 1;
   if (rules.length === 0) {
     return <EmptyState>{r_.empty}</EmptyState>;
   }
@@ -72,8 +73,10 @@ async function RecurringList() {
               <tr key={r.id} className={r.active ? "" : "text-ink-4"}>
                 <td className="td-cell">
                   {categoryLabel(t, r.category)}
-                  {r.type === "TRANSFER" && (
+                  {r.type === "TRANSFER" ? (
                     <div className="text-xs text-ink-3">{r.account.name} → {r.toAccount?.name}</div>
+                  ) : (
+                    multipleAccounts && <div className="text-xs text-ink-3">{r.account.name}</div>
                   )}
                 </td>
                 <td className="td-cell text-ink-3">{r.note}</td>

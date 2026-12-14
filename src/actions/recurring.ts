@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { TRANSFER_CATEGORY } from "@/lib/categories";
 import { nextOccurrenceAfterToday } from "@/lib/recurring";
 import { revalidateApp } from "@/lib/revalidate";
 import { DEFAULT_LOCALE, hasLocale, localizePath } from "@/i18n/config";
@@ -34,9 +35,9 @@ export async function updateRecurringRule(
   } else {
     const parsed = recurringRuleUpdateSchema.safeParse(values);
     if (!parsed.success) return zodErrors(parsed.error, values);
-    const { amount, type, category, note } = parsed.data;
+    const { amount, type, category, note, accountId } = parsed.data;
     interval = parsed.data.interval;
-    data = { amountCents: amount, type, category, note, interval };
+    data = { amountCents: amount, type, category, note, interval, accountId };
   }
   // Intervallwechsel: nächster Termin neu berechnen, damit nichts nachgebucht wird.
   if (interval !== rule.interval) {
@@ -64,4 +65,25 @@ export async function toggleRecurringRule(id: string): Promise<void> {
 export async function deleteRecurringRule(id: string): Promise<void> {
   await db.recurringRule.delete({ where: { id } });
   revalidateApp();
+}
+
+/**
+ * Wandelt eine Ausgaben-Regel (z.B. Sparrate, Kreditrate) in eine wiederkehrende Umbuchung
+ * auf `toAccountId` um. Gilt nur für künftige Termine; bereits gebuchte Ausgaben bleiben unverändert.
+ */
+export async function convertRuleToTransfer(lang: string, id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const toAccountId = String(formData.get("toAccountId") ?? "");
+  const rule = await db.recurringRule.findUniqueOrThrow({ where: { id } });
+  if (rule.type !== "EXPENSE") return { ok: false, message: { key: "invalid" } };
+  if (!toAccountId || (await db.account.count({ where: { id: toAccountId } })) === 0) {
+    return { ok: false, errors: { toAccountId: [{ key: "accountMissing" }] } };
+  }
+  if (toAccountId === rule.accountId) return { ok: false, errors: { toAccountId: [{ key: "transferSameAccount" }] } };
+
+  await db.recurringRule.update({
+    where: { id },
+    data: { type: "TRANSFER", category: TRANSFER_CATEGORY, toAccountId },
+  });
+  revalidateApp();
+  redirect(localizePath(hasLocale(lang) ? lang : DEFAULT_LOCALE, "/recurring"));
 }
