@@ -8,7 +8,7 @@ import { MonthFilter } from "@/components/MonthFilter";
 import { EmptyState, Notice, PageHeader, Skeleton, StatCard, toneOf } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { tf } from "@/i18n/translate";
-import { getCashBalance, getExpensesByCategory, getMonthlyFixedCostsCents } from "@/lib/cashflow";
+import { getCashBalance, getExpensesByCategory, getMonthTotals, getMonthlyFixedCostsCents } from "@/lib/cashflow";
 import { currentMonth, isValidMonth } from "@/lib/dates";
 import { getDividendProposals } from "@/lib/dividends";
 import { getPortfolio, getPortfolioHistory } from "@/lib/portfolio";
@@ -61,8 +61,8 @@ async function DividendNotice() {
 
 function StatsSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {Array.from({ length: 4 }, (_, i) => (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {Array.from({ length: 5 }, (_, i) => (
         <Skeleton key={i} className="h-24" />
       ))}
     </div>
@@ -74,17 +74,19 @@ async function Stats() {
   const { t, fmt, href } = await getI18n();
   const d = t.dashboard;
   await materializeRecurring();
-  const [cash, portfolio, fixedCents] = await Promise.all([
+  const month = currentMonth();
+  const [cash, portfolio, fixedCents, totals] = await Promise.all([
     getCashBalance(),
     getPortfolio(),
     getMonthlyFixedCostsCents(),
+    getMonthTotals(month),
   ]);
   const netWorth = cash.balanceCents / 100 + portfolio.totalValueEUR;
 
   return (
     <>
       {portfolio.hasStaleData && <Notice>{d.staleNotice}</Notice>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard featured tone={toneOf(netWorth)} label={d.netWorth} value={fmt.eur(netWorth)} hint={d.netWorthHint} />
         <StatCard
           label={d.balance}
@@ -119,6 +121,19 @@ async function Stats() {
           label={d.fixedCosts}
           value={fmt.cents(fixedCents)}
           hint={<Link href={href("/recurring")} className="underline">{d.viewSubscriptions}</Link>}
+        />
+        <StatCard
+          label={d.income}
+          value={fmt.cents(totals.income)}
+          tone={toneOf(totals.income)}
+          hint={
+            <>
+              {fmt.month(month)} · {d.netShort}{" "}
+              <span className={totals.net > 0 ? "text-pos" : totals.net < 0 ? "text-neg" : undefined}>
+                {fmt.cents(totals.net)}
+              </span>
+            </>
+          }
         />
       </div>
     </>
