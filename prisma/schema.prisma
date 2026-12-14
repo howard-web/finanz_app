@@ -27,6 +27,8 @@ model Transaction {
   assetSymbol     String?
   /// Verknüpfte Dividende "SYMBOL|YYYY-MM-DD" (Ex-Tag); verhindert erneute Vorschläge
   dividendKey     String?        @unique
+  accountId       String
+  account         Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
   createdAt       DateTime       @default(now())
 
   @@unique([recurringRuleId, date])
@@ -34,6 +36,7 @@ model Transaction {
   @@index([importBatch])
   @@index([counterparty])
   @@index([assetSymbol])
+  @@index([accountId])
 }
 
 /// Vorlage für wiederkehrende Buchungen (Abos, Gehalt, Miete ...).
@@ -47,8 +50,27 @@ model RecurringRule {
   startDate    DateTime
   nextDue      DateTime
   active       Boolean       @default(true)
+  accountId    String
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
   createdAt    DateTime      @default(now())
   transactions Transaction[]
+}
+
+/// Konto (Giro, Tagesgeld, Darlehen ...). Kontostand = Startguthaben + Buchungen nach dem Stichtag.
+model Account {
+  id                  String          @id @default(cuid())
+  name                String
+  kind                String // "CHECKING" | "DAILY" | "SAVINGS" | "CREDIT_CARD" | "LOAN" | "CASH"
+  /// Kontostand am Ende des Stichtags; negativ = Schuld (z.B. Darlehen, Dispo)
+  openingBalanceCents Int             @default(0)
+  /// Stichtag; null = kein Startguthaben gesetzt (Kontostand = Summe aller Buchungen)
+  openingBalanceDate  DateTime?
+  sortOrder           Int             @default(0)
+  /// Archivierte Konten erscheinen nicht mehr in der Auswahl, zählen aber weiter zum Vermögen.
+  archived            Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+  transactions        Transaction[]
+  recurringRules      RecurringRule[]
 }
 
 /// Ein Kauf (Lot) eines Wertpapiers. Preis in der Handelswährung des Assets.
@@ -76,14 +98,10 @@ model PriceCache {
 
 /// App-weite Einstellungen (genau eine Zeile, id = 1).
 model AppSettings {
-  id                  Int       @id @default(1)
-  /// Kontostand am Ende des Stichtags; darf negativ sein (Dispo)
-  openingBalanceCents Int       @default(0)
-  /// Stichtag; null = kein Startguthaben gesetzt
-  openingBalanceDate  DateTime?
+  id              Int      @id @default(1)
   /// Pauschaler Steuersatz für die Netto-Schätzung von Dividenden (0.26375 = Abgeltungsteuer + Soli)
-  dividendTaxRate     Float     @default(0.26375)
-  updatedAt           DateTime  @updatedAt
+  dividendTaxRate Float    @default(0.26375)
+  updatedAt       DateTime @updatedAt
 }
 
 /// Ignorierte Dividenden-Vorschläge (Schlüssel wie Transaction.dividendKey).

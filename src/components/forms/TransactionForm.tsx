@@ -13,11 +13,14 @@ type Values = {
   category: string;
   date: string;
   note: string;
+  accountId: string;
 };
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   defaults: Values;
+  /** Wählbare Konten; bei nur einem Konto wird kein Auswahlfeld angezeigt. */
+  accounts: { id: string; name: string }[];
   /** Wiederkehrend-Option anzeigen (nur beim Anlegen). */
   allowRecurring?: boolean;
   submitLabel?: string;
@@ -28,6 +31,7 @@ type Props = {
 export function TransactionForm({
   action,
   defaults,
+  accounts,
   allowRecurring = false,
   submitLabel,
   resetOnSuccess = false,
@@ -105,6 +109,24 @@ export function TransactionForm({
           <FieldError state={state} name="date" />
         </div>
       </div>
+
+      {accounts.length > 1 ? (
+        <div>
+          <label htmlFor="accountId" className="field-label">
+            {t.common.account}
+          </label>
+          <select id="accountId" name="accountId" key={v.accountId} defaultValue={v.accountId} className="field">
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <FieldError state={state} name="accountId" />
+        </div>
+      ) : (
+        <input type="hidden" name="accountId" value={v.accountId} />
+      )}
 
       <div>
         <label htmlFor="category" className="field-label">

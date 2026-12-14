@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { getDefaultAccountId } from "@/lib/accounts";
 import { db } from "@/lib/db";
 import { categoriesFor, type TransactionType } from "@/lib/categories";
 import { parseDateInput } from "@/lib/dates";
@@ -141,6 +142,7 @@ export async function importTransactions(input: {
   const { rows, selections } = parsed.data;
   const keys = buildImportKeys(rows);
   const batch = randomUUID();
+  const accountId = await getDefaultAccountId();
 
   const data = [];
   for (const { index, category } of selections) {
@@ -159,6 +161,7 @@ export async function importTransactions(input: {
       note: r.purpose || null,
       importKey: keys[index],
       importBatch: batch,
+      accountId,
     });
   }
 

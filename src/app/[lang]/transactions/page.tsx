@@ -8,6 +8,7 @@ import { TransactionList } from "@/components/TransactionList";
 import { PageHeader, Skeleton, StatCard } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
+import { getAccounts, getDefaultAccountId } from "@/lib/accounts";
 import { getMonthTotals } from "@/lib/cashflow";
 import { currentMonth, isValidMonth, monthRange, toDateInput, todayUTC } from "@/lib/dates";
 import { materializeRecurring } from "@/lib/recurring";
@@ -34,13 +35,22 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/[la
 
 async function NewTransactionForm({ submitLabel }: { submitLabel: string }) {
   await connection(); // "heute" muss pro Request berechnet werden
+  const [accounts, defaultAccountId] = await Promise.all([getAccounts(), getDefaultAccountId()]);
   return (
     <TransactionForm
       action={createTransaction}
+      accounts={accounts}
       allowRecurring
       resetOnSuccess
       submitLabel={submitLabel}
-      defaults={{ amount: "", type: "EXPENSE", category: "Lebensmittel", date: toDateInput(todayUTC()), note: "" }}
+      defaults={{
+        amount: "",
+        type: "EXPENSE",
+        category: "Lebensmittel",
+        date: toDateInput(todayUTC()),
+        note: "",
+        accountId: defaultAccountId,
+      }}
     />
   );
 }
@@ -58,9 +68,11 @@ async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
     db.transaction.findMany({
       where: { date: { gte: start, lt: end }, ...(TYPE_FILTERS[filter] && { type: TYPE_FILTERS[filter] }) },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      include: { account: { select: { name: true } } },
     }),
     getMonthTotals(month),
   ]);
+  const accountCount = await db.account.count();
 
   return (
     <section className="grid gap-4">
@@ -78,7 +90,7 @@ async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
         />
       </div>
       <div className="card p-2">
-        <TransactionList transactions={transactions} />
+        <TransactionList transactions={transactions} showAccount={accountCount > 1} />
       </div>
     </section>
   );

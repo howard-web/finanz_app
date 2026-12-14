@@ -6,6 +6,7 @@ import { TransactionForm } from "@/components/forms/TransactionForm";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
+import { getAccounts } from "@/lib/accounts";
 import { toDateInput } from "@/lib/dates";
 import type { TransactionType } from "@/lib/categories";
 
@@ -32,6 +33,8 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
   const { lang, t, fmt } = await getI18n();
   const tx = await db.transaction.findUnique({ where: { id } });
   if (!tx) notFound();
+  // aktive Konten + das aktuelle (falls archiviert)
+  const accounts = (await getAccounts({ includeArchived: true })).filter((a) => !a.archived || a.id === tx.accountId);
   return (
     <>
       {tx.recurringRuleId && (
@@ -39,12 +42,14 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
       )}
       <TransactionForm
         action={updateTransaction.bind(null, lang, tx.id)}
+        accounts={accounts}
         defaults={{
           amount: fmt.centsInput(tx.amountCents),
           type: tx.type as TransactionType,
           category: tx.category,
           date: toDateInput(tx.date),
           note: tx.note ?? "",
+          accountId: tx.accountId,
         }}
       />
     </>

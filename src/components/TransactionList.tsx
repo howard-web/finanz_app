@@ -6,7 +6,10 @@ import { getI18n } from "@/i18n/server";
 import { categoryLabel } from "@/i18n/translate";
 import type { Transaction } from "@/generated/prisma/client";
 
-export async function TransactionList({ transactions }: { transactions: Transaction[] }) {
+type Row = Transaction & { account?: { name: string } };
+
+/** `showAccount`: Kontoname unter der Kategorie anzeigen (sinnvoll ab zwei Konten). */
+export async function TransactionList({ transactions, showAccount = false }: { transactions: Row[]; showAccount?: boolean }) {
   const { t, fmt, href } = await getI18n();
   if (transactions.length === 0) {
     return <EmptyState>{t.cashflow.empty}</EmptyState>;
@@ -36,6 +39,7 @@ export async function TransactionList({ transactions }: { transactions: Transact
                     </span>
                   )}
                 </span>
+                {showAccount && tx.account && <div className="text-xs text-ink-3">{tx.account.name}</div>}
               </td>
               <td className="td-cell max-w-xs">
                 {tx.counterparty && <div className="truncate text-ink">{tx.counterparty}</div>}

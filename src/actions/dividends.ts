@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getDefaultAccountId } from "@/lib/accounts";
 import { db } from "@/lib/db";
 import { parseDateInput, todayUTC } from "@/lib/dates";
 import { getDividendProposals } from "@/lib/dividends";
@@ -55,6 +56,7 @@ export async function bookDividend(lang: string, key: string, _prev: FormState, 
       note,
       assetSymbol: proposal.symbol,
       dividendKey: proposal.key,
+      accountId: await getDefaultAccountId(),
     },
   });
   revalidateApp();

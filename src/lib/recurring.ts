@@ -66,6 +66,7 @@ async function materialize(): Promise<number> {
             note: rule.note,
             date,
             recurringRuleId: rule.id,
+            accountId: rule.accountId,
           },
           update: {},
         });

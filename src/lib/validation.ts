@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseAmountToCents, parseDecimal } from "./money";
 import { parseDateInput } from "./dates";
 import {
+  ACCOUNT_KINDS,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   RECURRING_INTERVALS,
@@ -60,6 +61,7 @@ export const transactionSchema = withCategoryCheck(
     category: z.string().min(1, "categoryMissing"),
     date: dateField,
     note: note,
+    accountId: z.string().min(1, "accountMissing"),
     isRecurring: z
       .string()
       .optional()
@@ -89,17 +91,34 @@ export const assetSchema = z.object({
   buyDate: dateField,
 });
 
-export const openingBalanceSchema = z.object({
-  amount: z.string().transform((v, ctx) => {
-    const cents = parseAmountToCents(v);
-    if (cents === null) {
-      ctx.addIssue({ code: "custom", message: "amountRequired" });
-      return z.NEVER;
-    }
-    return cents;
-  }),
-  date: dateField,
-});
+/** Konto; Startguthaben ist optional (leer = Kontostand ist die Summe aller Buchungen). */
+export const accountSchema = z
+  .object({
+    name: z.string().trim().min(1, "accountNameRequired").max(60, "accountNameTooLong"),
+    kind: z.enum(ACCOUNT_KINDS, { message: "invalid" }),
+    openingAmount: z.string().transform((v, ctx) => {
+      if (v.trim() === "") return null;
+      const cents = parseAmountToCents(v);
+      if (cents === null) {
+        ctx.addIssue({ code: "custom", message: "amountRequired" });
+        return z.NEVER;
+      }
+      return cents;
+    }),
+    openingDate: z.string().transform((v, ctx) => {
+      if (v.trim() === "") return null;
+      const d = parseDateInput(v);
+      if (!d) {
+        ctx.addIssue({ code: "custom", message: "dateInvalid" });
+        return z.NEVER;
+      }
+      return d;
+    }),
+  })
+  .refine((d) => d.openingAmount === null || d.openingDate !== null, {
+    message: "openingDateRequired",
+    path: ["openingDate"],
+  });
 
 export type FormState = {
   ok?: boolean;

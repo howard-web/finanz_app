@@ -24,6 +24,11 @@ export const INCOME_CATEGORIES = [
   "Sonstiges",
 ] as const;
 
+/** Kontoarten. LOAN und CREDIT_CARD haben üblicherweise einen negativen Stand (Schuld). */
+export const ACCOUNT_KINDS = ["CHECKING", "DAILY", "SAVINGS", "CREDIT_CARD", "LOAN", "CASH"] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+export const DEBT_ACCOUNT_KINDS: readonly AccountKind[] = ["CREDIT_CARD", "LOAN"];
+
 export const RECURRING_INTERVALS = ["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const;
 export type RecurringInterval = (typeof RECURRING_INTERVALS)[number];
 

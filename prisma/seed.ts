@@ -16,19 +16,28 @@ async function main() {
   await db.recurringRule.deleteMany();
   await db.asset.deleteMany();
   await db.dividendDismissal.deleteMany();
+  await db.account.deleteMany();
 
-  // Startguthaben: Kontostand am Tag vor der ersten Beispielbuchung
-  const opening = { openingBalanceCents: 245000, openingBalanceDate: d(3, 0) };
-  await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1, ...opening }, update: opening });
+  // Konten; Startguthaben = Kontostand am Tag vor der ersten Beispielbuchung
+  const giro = await db.account.create({
+    data: { name: "Girokonto", kind: "CHECKING", openingBalanceCents: 245000, openingBalanceDate: d(3, 0), sortOrder: 0 },
+  });
+  await db.account.create({
+    data: { name: "Tagesgeld", kind: "DAILY", openingBalanceCents: 800000, openingBalanceDate: d(3, 0), sortOrder: 1 },
+  });
+  await db.account.create({
+    data: { name: "Autokredit", kind: "LOAN", openingBalanceCents: -1250000, openingBalanceDate: d(3, 0), sortOrder: 2 },
+  });
+  await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
 
   // Wiederkehrend: werden beim ersten Seitenaufruf automatisch gebucht.
   await db.recurringRule.createMany({
     data: [
-      { amountCents: 320000, type: "INCOME", category: "Gehalt", note: "Arbeitgeber", interval: "MONTHLY", startDate: d(3, 1), nextDue: d(3, 1) },
-      { amountCents: 95000, type: "EXPENSE", category: "Miete", note: "Warmmiete", interval: "MONTHLY", startDate: d(3, 3), nextDue: d(3, 3) },
-      { amountCents: 1399, type: "EXPENSE", category: "Abo", note: "Netflix", interval: "MONTHLY", startDate: d(3, 15), nextDue: d(3, 15) },
-      { amountCents: 1099, type: "EXPENSE", category: "Abo", note: "Spotify", interval: "MONTHLY", startDate: d(3, 20), nextDue: d(3, 20) },
-      { amountCents: 8990, type: "EXPENSE", category: "Abo", note: "Amazon Prime", interval: "YEARLY", startDate: d(2, 10), nextDue: d(2, 10) },
+      { amountCents: 320000, type: "INCOME", category: "Gehalt", note: "Arbeitgeber", interval: "MONTHLY", startDate: d(3, 1), nextDue: d(3, 1), accountId: giro.id },
+      { amountCents: 95000, type: "EXPENSE", category: "Miete", note: "Warmmiete", interval: "MONTHLY", startDate: d(3, 3), nextDue: d(3, 3), accountId: giro.id },
+      { amountCents: 1399, type: "EXPENSE", category: "Abo", note: "Netflix", interval: "MONTHLY", startDate: d(3, 15), nextDue: d(3, 15), accountId: giro.id },
+      { amountCents: 1099, type: "EXPENSE", category: "Abo", note: "Spotify", interval: "MONTHLY", startDate: d(3, 20), nextDue: d(3, 20), accountId: giro.id },
+      { amountCents: 8990, type: "EXPENSE", category: "Abo", note: "Amazon Prime", interval: "YEARLY", startDate: d(2, 10), nextDue: d(2, 10), accountId: giro.id },
     ],
   });
 
@@ -45,7 +54,7 @@ async function main() {
   ];
   await db.transaction.createMany({
     data: oneOff.map(([m, day, category, amountCents, note]) => ({
-      type: "EXPENSE", category, amountCents, note, date: d(m, day),
+      type: "EXPENSE", category, amountCents, note, date: d(m, day), accountId: giro.id,
     })),
   });
 

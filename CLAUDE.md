@@ -62,20 +62,22 @@ Vor Arbeit an Next.js-APIs die Doku in `node_modules/next/dist/docs/` lesen (sie
 
 ```
 src/app/[lang]/        Seiten je Sprache (Wurzel-Layout liegt hier!), app/globals.css
-src/actions/           Server Actions (transactions, recurring, assets, import, dividends, settings)
-src/lib/               Fachlogik: cashflow, portfolio, dividends, recurring, validation, money, dates, format
+src/actions/           Server Actions (transactions, accounts, recurring, assets, import, dividends)
+src/lib/               Fachlogik: accounts, cashflow, portfolio, dividends, recurring, validation, money, dates, format
 src/lib/market/        yahoo.ts (Kurse mit DB-Cache 6 h, Verlauf, Dividenden), fx.ts (Umrechnung nach EUR)
 src/lib/import/        CSV-Parser, Bank-Erkennung, Import-Schlüssel, Kategorie-Regeln
 src/i18n/              Sprachen (siehe unten)
 src/components/        UI; charts/ (Recharts), forms/, import/, dividends/
-prisma/schema.prisma   Transaction, RecurringRule, Asset, PriceCache, AppSettings (Singleton id=1), DividendDismissal
+prisma/schema.prisma   Account, Transaction, RecurringRule, Asset, PriceCache, AppSettings (Singleton id=1), DividendDismissal
 ```
 
 ### Datenregeln
 - **Beträge als ganze Cent** (`amountCents`, immer positiv; Richtung über `type` INCOME/EXPENSE). **Datumswerte als UTC-Mitternacht.** Keine Datums-Bibliothek mit lokaler Zeit verwenden (date-fns hat die Termine über die Zeitumstellung verschoben → eigene UTC-Rechnung in `lib/recurring.ts`).
 - **Kategorien werden immer mit ihrem deutschen Namen gespeichert** (`lib/categories.ts`), Anzeige übersetzt über `categoryLabel(t, …)`.
 - **Wiederkehrende Buchungen:** `materializeRecurring()` bucht fällige Termine beim Seitenaufruf, idempotent über `@@unique([recurringRuleId, date])`. Termine immer vom Startdatum aus berechnen (Monatsende klemmen). Intervalle: WEEKLY, MONTHLY, QUARTERLY, YEARLY.
-- **Kontostand** = Startguthaben (Kontostand am Ende des Stichtags, `AppSettings`) + Buchungen *nach* dem Stichtag. **Nettovermögen** = Kontostand + Depotwert.
+- **Konten** (`Account`, `lib/accounts.ts`): Arten CHECKING, DAILY, SAVINGS, CREDIT_CARD, LOAN, CASH. Jede Buchung und jede Abo-Regel gehört zu genau einem Konto (`accountId`, Pflicht). Schulden (Darlehen, Kreditkarte) haben einen negativen Stand. Archivierte Konten fehlen in der Auswahl, zählen aber weiter zur Summe. Löschen nur ohne Buchungen/Abos.
+- **Kontostand je Konto** = Startguthaben (Kontostand am Ende des Stichtags, am `Account`) + Buchungen dieses Kontos *nach* dem Stichtag. **Nettovermögen** = Summe aller Konten + Depotwert.
+- **Standardkonto** (`getDefaultAccountId`) = erstes aktives Konto; CSV-Import und Dividenden buchen vorerst dorthin. Die Migration `…_accounts` hat das frühere einzige Konto als „Girokonto“ (`acc_girokonto`) angelegt und das Startguthaben aus `AppSettings` übernommen.
 - **FX:** aktueller Kurs (`EUR=X` für USD, sonst `XXXEUR=X`), GBp/Pence ÷ 100. Bewusste Vereinfachung: Einstand, Verlauf und Dividenden mit aktuellem Kurs.
 - **CSV-Import:** Parsing im Browser; `importKey` (Datum|Betrag|Text|laufende Nr.) verhindert Doppelimporte; mögliches Duplikat = manuelle/Abo-Buchung gleicher Betrag ±3 Tage; `importBatch` für „Rückgängig“.
 - **Dividenden:** Vorschläge aus Yahoo (Ex-Tag, Bestand *vor* dem Ex-Tag), Netto-Schätzung mit `AppSettings.dividendTaxRate` (Standard 0.26375), Buchen/Verknüpfen setzt `Transaction.dividendKey`; Ignorierte in `DividendDismissal`.
@@ -104,5 +106,6 @@ prisma/schema.prisma   Transaction, RecurringRule, Asset, PriceCache, AppSetting
 ## Bekannte Einschränkungen / offene Ideen
 
 - Keine Verkäufe von Wertpapieren; Bestand = Summe der Käufe.
+- Noch keine Umbuchungen zwischen Konten; CSV-Import/Abos ohne Kontowahl, kein Konto-Filter im Cashflow (geplant).
 - Nur EUR als Basiswährung. Yahoo Finance hat keine offizielle API.
 - Keine Lizenzdatei (= alle Rechte vorbehalten); MIT-Lizenz wurde angesprochen, aber noch nicht entschieden.

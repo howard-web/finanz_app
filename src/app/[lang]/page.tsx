@@ -8,7 +8,8 @@ import { MonthFilter } from "@/components/MonthFilter";
 import { EmptyState, Notice, PageHeader, Skeleton, StatCard, toneOf } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { tf } from "@/i18n/translate";
-import { getCashBalance, getExpensesByCategory, getMonthTotals, getMonthlyFixedCostsCents } from "@/lib/cashflow";
+import { getTotalBalance, type AccountBalance } from "@/lib/accounts";
+import { getExpensesByCategory, getMonthTotals, getMonthlyFixedCostsCents } from "@/lib/cashflow";
 import { currentMonth, isValidMonth } from "@/lib/dates";
 import { getDividendProposals } from "@/lib/dividends";
 import { getPortfolio, getPortfolioHistory } from "@/lib/portfolio";
@@ -76,7 +77,7 @@ async function Stats() {
   await materializeRecurring();
   const month = currentMonth();
   const [cash, portfolio, fixedCents, totals] = await Promise.all([
-    getCashBalance(),
+    getTotalBalance(),
     getPortfolio(),
     getMonthlyFixedCostsCents(),
     getMonthTotals(month),
@@ -92,16 +93,7 @@ async function Stats() {
           label={d.balance}
           value={fmt.cents(cash.balanceCents)}
           tone={toneOf(cash.balanceCents)}
-          hint={
-            cash.opening ? (
-              tf(d.balanceWithOpening, { amount: fmt.cents(cash.opening.cents), date: fmt.date(cash.opening.date) })
-            ) : (
-              <>
-                {d.balanceAllBookings} ·{" "}
-                <Link href={href("/settings")} className="underline">{d.setOpening}</Link>
-              </>
-            )
-          }
+          hint={<BalanceHint accounts={cash.accounts} />}
         />
         <StatCard
           label={d.portfolioValue}
@@ -184,4 +176,17 @@ async function PortfolioCard() {
       )}
     </section>
   );
+}
+
+/** Ein Konto: Startguthaben-Hinweis wie bisher. Mehrere: Anzahl + Link zur Übersicht. */
+async function BalanceHint({ accounts }: { accounts: AccountBalance[] }) {
+  const { t, fmt, href } = await getI18n();
+  const d = t.dashboard;
+  const link = (label: string) => <Link href={href("/accounts")} className="underline">{label}</Link>;
+  if (accounts.length > 1) {
+    return <>{tf(d.accountsCount, { count: accounts.length })} · {link(d.viewAccounts)}</>;
+  }
+  const opening = accounts[0]?.opening;
+  if (opening) return tf(d.balanceWithOpening, { amount: fmt.cents(opening.cents), date: fmt.date(opening.date) });
+  return <>{d.balanceAllBookings} · {link(d.setOpening)}</>;
 }

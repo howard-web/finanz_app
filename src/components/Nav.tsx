@@ -7,6 +7,7 @@ import {
   ChartLine,
   FileUp,
   HandCoins,
+  Landmark,
   LayoutDashboard,
   Repeat,
   Settings,
@@ -18,6 +19,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 
 const LINKS: { href: string; key: Exclude<keyof Dictionary["nav"], "label">; icon: LucideIcon }[] = [
   { href: "/", key: "dashboard", icon: LayoutDashboard },
+  { href: "/accounts", key: "accounts", icon: Landmark },
   { href: "/transactions", key: "cashflow", icon: ArrowLeftRight },
   { href: "/recurring", key: "recurring", icon: Repeat },
   { href: "/portfolio", key: "portfolio", icon: ChartLine },
