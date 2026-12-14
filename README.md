@@ -1,8 +1,9 @@
 # Finanzen – Personal Finance & Portfolio
 
-Lokale Web-App für den Überblick über die eigenen Finanzen: Einnahmen und Ausgaben, Abos und Daueraufträge, Wertpapierdepot mit aktuellen Kursen, Dividenden und Nettovermögen, alles in Euro. Die Daten liegen in einer SQLite-Datei auf deinem Rechner.
+Lokale Web-App für den Überblick über die eigenen Finanzen: mehrere Konten (Giro, Tagesgeld, Darlehen …), Einnahmen und Ausgaben, Umbuchungen, Abos und Daueraufträge, Wertpapierdepot mit aktuellen Kursen, Dividenden und Nettovermögen, alles in Euro. Die Daten liegen in einer SQLite-Datei auf deinem Rechner.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-2563eb)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-16a34a)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma)
@@ -15,14 +16,21 @@ Lokale Web-App für den Überblick über die eigenen Finanzen: Einnahmen und Aus
 
 ## Funktionen
 
+**Konten**
+- Beliebig viele Konten anlegen: Girokonto, Tagesgeld, Sparkonto, Kreditkarte, Darlehen, Bargeld
+- Jedes Konto mit eigenem Startguthaben und Kontostand-Abgleich; Schulden (Darlehen, Kreditkarte) als negativer Stand
+- Konten archivieren (bleiben im Vermögen) oder löschen, solange keine Buchungen daran hängen
+
 **Cashflow**
-- Einnahmen und Ausgaben mit Kategorie, Datum, Notiz und Gegenpartei erfassen, bearbeiten und löschen
-- Monatsansicht mit Summen für Einnahmen, Ausgaben und Saldo
+- Einnahmen und Ausgaben mit Konto, Kategorie, Datum, Notiz und Gegenpartei erfassen, bearbeiten und löschen
+- **Umbuchungen** zwischen eigenen Konten (z. B. aufs Tagesgeld sparen, Darlehensrate zahlen); sie zählen nicht als Einnahme oder Ausgabe
+- Monatsansicht mit Summen für Einnahmen, Ausgaben und Saldo; Filter nach Einnahmen, Ausgaben, Umbuchungen und nach Konto
 
 **Abos & Daueraufträge**
 - Wiederkehrende Buchungen: wöchentlich, monatlich, vierteljährlich oder jährlich
 - Fällige Termine werden automatisch gebucht, auch rückwirkend und ohne Dubletten
-- Pausieren, Fortsetzen, Bearbeiten, Übersicht der monatlichen Fixkosten
+- Auch als wiederkehrende Umbuchung, z. B. Sparplan oder Kreditrate; bestehende Ausgaben-Abos lassen sich umwandeln
+- Pausieren, Fortsetzen, Bearbeiten (inkl. Konto), Übersicht der monatlichen Fixkosten
 
 **Portfolio**
 - Käufe mit Ticker, Anzahl, Kaufpreis und Kaufdatum erfassen; das Symbol wird bei Yahoo Finance geprüft
@@ -36,11 +44,11 @@ Lokale Web-App für den Überblick über die eigenen Finanzen: Einnahmen und Aus
 
 **CSV-Import für Kontoauszüge**
 - Erkennt die Formate von Sparkasse, ING, DKB, comdirect, Volksbank/Raiffeisenbank und N26; andere Banken lassen sich manuell zuordnen
-- Vorschau vor dem Import mit Kategorie-Vorschlägen, die aus früheren Buchungen lernen
+- Vorschau vor dem Import mit Kategorie-Vorschlägen, die aus früheren Buchungen lernen; Zielkonto wählbar
 - Erkennt bereits importierte Zeilen und mögliche Dubletten; jeder Import lässt sich rückgängig machen
 
 **Dashboard**
-- Nettovermögen (Kontostand + Depotwert), Kontostand mit Startguthaben, Fixkosten
+- Nettovermögen (alle Konten inkl. Schulden + Depotwert), Summe der Kontostände, Einnahmen und Saldo des Monats, Fixkosten
 - Ausgaben nach Kategorie und Depotwert-Entwicklung als Diagramm
 
 **Oberfläche**
@@ -72,9 +80,9 @@ Danach läuft die App unter **http://localhost:3000**. Du wirst automatisch auf 
 
 ### Erste Schritte mit eigenen Daten
 
-1. **Einstellungen → Startguthaben:** aktuellen Kontostand mit Datum eintragen, damit das Nettovermögen stimmt.
+1. **Konten:** deine Konten anlegen und jeweils den aktuellen Kontostand mit Datum als Startguthaben eintragen (Darlehen mit negativem Betrag), damit das Nettovermögen stimmt.
 2. **Portfolio:** Wertpapiere mit Kaufdatum erfassen, z. B. `AAPL`, `SAP.DE` oder `VWCE.DE`. Den Kaufpreis gibst du in der Handelswährung des Tickers an.
-3. **Cashflow:** Buchungen erfassen oder Kontoauszüge per **CSV-Import** einlesen. Wiederkehrende Posten mit dem Haken „Wiederkehrend“ anlegen.
+3. **Cashflow:** Buchungen und Umbuchungen erfassen oder Kontoauszüge per **CSV-Import** einlesen. Wiederkehrende Posten mit dem Haken „Wiederkehrend“ anlegen.
 4. **Dividenden:** Erkannte Ausschüttungen prüfen und buchen.
 
 ## Skripte
@@ -111,12 +119,12 @@ prisma/
   migrations/          Datenbank-Migrationen
   seed.ts              Beispieldaten
 src/
-  app/[lang]/          Seiten (je Sprache): Dashboard, Cashflow, Abos, Portfolio, Dividenden, Import, Einstellungen
+  app/[lang]/          Seiten (je Sprache): Dashboard, Konten, Cashflow, Abos, Portfolio, Dividenden, Import, Einstellungen
   i18n/                Sprachen: Wörterbücher (de.ts, en.ts), Zugriff für Server und Browser
   proxy.ts             Weiterleitung von Adressen ohne Sprachpräfix
   actions/             Server Actions (Speichern, Löschen, Import …)
   components/          UI-Komponenten, Formulare, Diagramme
-  lib/                 Fachlogik: Kontostand, Portfolio, Dividenden, wiederkehrende Buchungen
+  lib/                 Fachlogik: Konten, Umbuchungen, Portfolio, Dividenden, wiederkehrende Buchungen
   lib/market/          Yahoo Finance (Kurse mit Cache) und Wechselkurse
   lib/import/          CSV-Parser, Bank-Erkennung, Kategorie-Regeln
 docs/screenshots/      Bilder für diese README
@@ -129,8 +137,9 @@ docs/screenshots/      Bilder für diese README
 
 - **Sprachen:** Jede Seite gibt es unter `/de/…` und `/en/…`, beide werden vorgerendert. Kategorien werden unter ihrem deutschen Namen gespeichert und nur in der Anzeige übersetzt. Betragseingaben verstehen beide Schreibweisen (`1.234,56` und `1,234.56`). Neue Texte gehören in `src/i18n/dictionaries/de.ts`; die Typprüfung meldet, wenn sie in `en.ts` fehlen.
 - **Beträge** werden als ganze Cent gespeichert, Datumswerte als UTC-Mitternacht. So gibt es weder Rundungsfehler noch Verschiebungen durch Zeitzonen oder Sommerzeit.
-- **Kontostand** = Startguthaben (Kontostand am Ende eines Stichtags) + alle Buchungen *nach* dem Stichtag. Ohne Startguthaben ist es der Saldo aller Buchungen. Buchungen am oder vor dem Stichtag zählen weiterhin in den Monatsauswertungen.
-- **Nettovermögen** = Kontostand + aktueller Depotwert.
+- **Kontostand je Konto** = Startguthaben (Kontostand am Ende eines Stichtags) + alle Buchungen dieses Kontos *nach* dem Stichtag. Ohne Startguthaben ist es der Saldo aller Buchungen des Kontos. Buchungen am oder vor dem Stichtag zählen weiterhin in den Monatsauswertungen.
+- **Nettovermögen** = Summe aller Konten (Schulden negativ, archivierte Konten eingeschlossen) + aktueller Depotwert.
+- **Umbuchungen** werden als zwei verknüpfte Buchungen gespeichert: Abgang auf dem einen, Zugang auf dem anderen Konto. Sie verändern beide Kontostände, zählen aber nicht in Einnahmen, Ausgaben, Saldo, Kategorien oder Fixkosten.
 - **Wiederkehrende Buchungen** werden beim Seitenaufruf bis einschließlich heute gebucht. Termine werden immer vom Startdatum aus berechnet: Ein Abo am 31. bucht in kürzeren Monaten am Monatsletzten und springt danach wieder auf den 31. Doppelte Buchungen verhindert ein eindeutiger Schlüssel (Regel + Datum). Beim Fortsetzen einer pausierten Regel werden verpasste Termine nicht nachgebucht.
 - **Kurse** werden bis zu 6 Stunden zwischengespeichert. Ist Yahoo nicht erreichbar, zeigt die App den letzten bekannten Kurs und markiert ihn als veraltet.
 - **Fremdwährungen** werden mit dem aktuellen Wechselkurs in EUR umgerechnet. Kurse in Pence (GBp) werden durch 100 geteilt.
@@ -150,6 +159,6 @@ docs/screenshots/      Bilder für diese README
 - **Yahoo Finance** hat keine offizielle API. Wenn Yahoo etwas ändert, können Kurse vorübergehend fehlen.
 - **Nur Euro:** Euro ist die einzige Basiswährung.
 
-## Copyright
+## Lizenz
 
-© 2026 Ralf Völker. Alle Rechte vorbehalten.
+© 2026 Ralf Völker. Veröffentlicht unter der [MIT-Lizenz](LICENSE): Du darfst den Code frei nutzen, verändern und weitergeben, auch kommerziell, solange der Copyright-Hinweis und der Lizenztext erhalten bleiben. Die Software wird ohne Gewähr bereitgestellt.

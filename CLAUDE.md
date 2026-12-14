@@ -109,4 +109,4 @@ prisma/schema.prisma   Account, Transaction, RecurringRule, Asset, PriceCache, A
 
 - Keine Verkäufe von Wertpapieren; Bestand = Summe der Käufe.
 - Nur EUR als Basiswährung. Yahoo Finance hat keine offizielle API.
-- Keine Lizenzdatei (= alle Rechte vorbehalten); MIT-Lizenz wurde angesprochen, aber noch nicht entschieden.
+- Lizenz: MIT (seit 14.12.2026, Datei `LICENSE`).
