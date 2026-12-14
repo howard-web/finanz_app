@@ -7,6 +7,7 @@ import { PageHeader, Skeleton } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
 import type { TransactionType } from "@/lib/categories";
+import { getAccounts } from "@/lib/accounts";
 
 export default async function EditRecurringPage({ params }: PageProps<"/[lang]/recurring/[id]/edit">) {
   const { t, href } = await getI18n();
@@ -29,10 +30,17 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
   const { lang, fmt } = await getI18n();
   const r = await db.recurringRule.findUnique({ where: { id } });
   if (!r) notFound();
+  const accounts = (await getAccounts({ includeArchived: true })).filter(
+    (a) => !a.archived || a.id === r.accountId || a.id === r.toAccountId,
+  );
   return (
     <RecurringRuleForm
       action={updateRecurringRule.bind(null, lang, r.id)}
+      accounts={accounts}
+      transfer={r.type === "TRANSFER"}
       defaults={{
+        accountId: r.accountId,
+        toAccountId: r.toAccountId ?? "",
         amount: fmt.centsInput(r.amountCents),
         type: r.type as TransactionType,
         category: r.category,

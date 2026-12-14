@@ -61,7 +61,7 @@ export async function setAccountArchived(id: string, archived: boolean): Promise
 export async function deleteAccount(lang: string, id: string): Promise<void> {
   const [tx, rules, others] = await Promise.all([
     db.transaction.count({ where: { accountId: id } }),
-    db.recurringRule.count({ where: { accountId: id } }),
+    db.recurringRule.count({ where: { OR: [{ accountId: id }, { toAccountId: id }] } }),
     db.account.count({ where: { id: { not: id } } }),
   ]);
   if (tx === 0 && rules === 0 && others > 0) {

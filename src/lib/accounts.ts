@@ -44,7 +44,7 @@ async function balanceOf(account: Account): Promise<AccountBalance> {
     db.transaction.groupBy({ by: ["type"], where, _sum: { amountCents: true } }),
     opening ? db.transaction.count({ where: { accountId: account.id, date: { lte: opening.date } } }) : 0,
     db.transaction.count({ where: { accountId: account.id } }),
-    db.recurringRule.count({ where: { accountId: account.id } }),
+    db.recurringRule.count({ where: { OR: [{ accountId: account.id }, { toAccountId: account.id }] } }),
   ]);
   let flowCents = 0;
   for (const g of groups) {

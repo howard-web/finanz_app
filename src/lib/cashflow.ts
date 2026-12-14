@@ -7,7 +7,7 @@ export async function getMonthTotals(month: string) {
   const { start, end } = monthRange(month);
   const groups = await db.transaction.groupBy({
     by: ["type"],
-    where: { date: { gte: start, lt: end } },
+    where: { date: { gte: start, lt: end }, transferId: null },
     _sum: { amountCents: true },
   });
   const income = groups.find((g) => g.type === "INCOME")?._sum.amountCents ?? 0;
@@ -19,7 +19,7 @@ export async function getExpensesByCategory(month: string) {
   const { start, end } = monthRange(month);
   const groups = await db.transaction.groupBy({
     by: ["category"],
-    where: { type: "EXPENSE", date: { gte: start, lt: end } },
+    where: { type: "EXPENSE", date: { gte: start, lt: end }, transferId: null },
     _sum: { amountCents: true },
   });
   return groups

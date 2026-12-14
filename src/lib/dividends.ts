@@ -111,7 +111,7 @@ async function attachCandidates(raw: Omit<DividendProposal, "candidate">[]): Pro
   const maxDate = new Date(new Date(raw[0].exDate).getTime() + PAYMENT_WINDOW_DAYS * 86_400_000);
 
   const incomes = await db.transaction.findMany({
-    where: { type: "INCOME", dividendKey: null, date: { gte: minDate, lte: maxDate } },
+    where: { type: "INCOME", dividendKey: null, transferId: null, date: { gte: minDate, lte: maxDate } },
     select: { id: true, date: true, amountCents: true, category: true, counterparty: true, note: true },
   });
   const used = new Set<string>();

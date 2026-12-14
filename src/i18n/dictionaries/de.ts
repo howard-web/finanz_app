@@ -20,6 +20,7 @@ export const de = {
   language: { label: "Sprache", de: "Deutsch", en: "English" },
   footer: { version: "Version" },
   common: {
+    transfer: "Umbuchung",
     account: "Konto",
     back: "Zurück",
     edit: "Bearbeiten",
@@ -49,6 +50,7 @@ export const de = {
     amountPlaceholder: "0,00",
   },
   categories: {
+    Umbuchung: "Umbuchung",
     Miete: "Miete",
     Lebensmittel: "Lebensmittel",
     "Essen gehen": "Essen gehen",
@@ -148,6 +150,7 @@ export const de = {
     cannotDelete: "Löschen ist nicht möglich, solange {count} Buchungen oder Abos zu diesem Konto gehören. Archivieren geht immer.",
   },
   cashflow: {
+    transfers: "Umbuchungen",
     title: "Cashflow",
     newBooking: "Neue Buchung",
     income: "Einnahmen",
@@ -166,6 +169,8 @@ export const de = {
     fromRuleNotice: "Diese Buchung stammt aus einer wiederkehrenden Regel. Änderungen gelten nur für diese eine Buchung.",
   },
   transactionForm: {
+    fromAccount: "Von Konto",
+    toAccount: "Auf Konto",
     firstBookingOn: "Erste Buchung am",
     recurring: "Wiederkehrend (Abo, Miete, Gehalt …)",
     intervalLabel: "Intervall:",
@@ -338,6 +343,8 @@ export const de = {
   },
   /** Meldungen aus Server Actions und Validierung (Schlüssel werden im Browser übersetzt). */
   msg: {
+    transferSameAccount: "Bitte zwei verschiedene Konten wählen.",
+    transferSaved: "Umbuchung gespeichert.",
     accountMissing: "Bitte ein Konto wählen.",
     accountNameRequired: "Bitte einen Namen eingeben.",
     accountNameTooLong: "Der Name ist zu lang (max. 60 Zeichen).",

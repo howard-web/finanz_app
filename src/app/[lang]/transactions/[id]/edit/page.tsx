@@ -8,7 +8,8 @@ import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
 import { getAccounts } from "@/lib/accounts";
 import { toDateInput } from "@/lib/dates";
-import type { TransactionType } from "@/lib/categories";
+import type { EntryKind } from "@/lib/categories";
+import { getTransferLegs } from "@/lib/transfers";
 
 export default async function EditTransactionPage({ params }: PageProps<"/[lang]/transactions/[id]/edit">) {
   const { t, href } = await getI18n();
@@ -34,7 +35,14 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
   const tx = await db.transaction.findUnique({ where: { id } });
   if (!tx) notFound();
   // aktive Konten + das aktuelle (falls archiviert)
-  const accounts = (await getAccounts({ includeArchived: true })).filter((a) => !a.archived || a.id === tx.accountId);
+  // Umbuchung: beide Hälften zusammen bearbeiten (Abgang = Quellkonto, Zugang = Zielkonto)
+  const legs = tx.transferId ? await getTransferLegs(tx.transferId) : null;
+  const fromId = legs?.out?.accountId ?? tx.accountId;
+  const toId = legs?.in?.accountId ?? "";
+  // aktive Konten + die aktuell verwendeten (falls archiviert)
+  const accounts = (await getAccounts({ includeArchived: true })).filter(
+    (a) => !a.archived || a.id === fromId || a.id === toId,
+  );
   return (
     <>
       {tx.recurringRuleId && (
@@ -43,13 +51,15 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
       <TransactionForm
         action={updateTransaction.bind(null, lang, tx.id)}
         accounts={accounts}
+        kinds={legs ? ["TRANSFER"] : ["EXPENSE", "INCOME"]}
         defaults={{
           amount: fmt.centsInput(tx.amountCents),
-          type: tx.type as TransactionType,
+          type: legs ? "TRANSFER" : (tx.type as EntryKind),
           category: tx.category,
           date: toDateInput(tx.date),
           note: tx.note ?? "",
-          accountId: tx.accountId,
+          accountId: fromId,
+          toAccountId: toId,
         }}
       />
     </>

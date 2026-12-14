@@ -5,7 +5,13 @@ import { db } from "@/lib/db";
 import { nextOccurrenceAfterToday } from "@/lib/recurring";
 import { revalidateApp } from "@/lib/revalidate";
 import { DEFAULT_LOCALE, hasLocale, localizePath } from "@/i18n/config";
-import { formToObject, recurringRuleUpdateSchema, zodErrors, type FormState } from "@/lib/validation";
+import {
+  formToObject,
+  recurringRuleUpdateSchema,
+  transferRuleUpdateSchema,
+  zodErrors,
+  type FormState,
+} from "@/lib/validation";
 
 export async function updateRecurringRule(
   lang: string,
@@ -14,18 +20,24 @@ export async function updateRecurringRule(
   formData: FormData,
 ): Promise<FormState> {
   const values = formToObject(formData);
-  const parsed = recurringRuleUpdateSchema.safeParse(values);
-  if (!parsed.success) return zodErrors(parsed.error, values);
-  const { amount, type, category, note, interval } = parsed.data;
-
   const rule = await db.recurringRule.findUniqueOrThrow({ where: { id } });
-  const data: Parameters<typeof db.recurringRule.update>[0]["data"] = {
-    amountCents: amount,
-    type,
-    category,
-    note,
-    interval,
-  };
+  let data: Parameters<typeof db.recurringRule.update>[0]["data"];
+  let interval: string;
+
+  if (rule.type === "TRANSFER") {
+    // Wiederkehrende Umbuchung: Typ und Kategorie bleiben, Konten sind änderbar.
+    const parsed = transferRuleUpdateSchema.safeParse(values);
+    if (!parsed.success) return zodErrors(parsed.error, values);
+    const { amount, note, accountId, toAccountId } = parsed.data;
+    interval = parsed.data.interval;
+    data = { amountCents: amount, note, interval, accountId, toAccountId };
+  } else {
+    const parsed = recurringRuleUpdateSchema.safeParse(values);
+    if (!parsed.success) return zodErrors(parsed.error, values);
+    const { amount, type, category, note } = parsed.data;
+    interval = parsed.data.interval;
+    data = { amountCents: amount, type, category, note, interval };
+  }
   // Intervallwechsel: nächster Termin neu berechnen, damit nichts nachgebucht wird.
   if (interval !== rule.interval) {
     data.nextDue = nextOccurrenceAfterToday({ startDate: rule.startDate, interval });

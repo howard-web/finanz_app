@@ -22,6 +22,7 @@ export const en: Dictionary = {
   language: { label: "Language", de: "Deutsch", en: "English" },
   footer: { version: "Version" },
   common: {
+    transfer: "Transfer",
     account: "Account",
     back: "Back",
     edit: "Edit",
@@ -51,6 +52,7 @@ export const en: Dictionary = {
     amountPlaceholder: "0.00",
   },
   categories: {
+    Umbuchung: "Transfer",
     Miete: "Rent",
     Lebensmittel: "Groceries",
     "Essen gehen": "Dining out",
@@ -150,6 +152,7 @@ export const en: Dictionary = {
     cannotDelete: "Cannot be deleted while {count} bookings or subscriptions belong to this account. Archiving is always possible.",
   },
   cashflow: {
+    transfers: "Transfers",
     title: "Cash flow",
     newBooking: "New booking",
     income: "Income",
@@ -168,6 +171,8 @@ export const en: Dictionary = {
     fromRuleNotice: "This booking comes from a recurring rule. Changes apply to this booking only.",
   },
   transactionForm: {
+    fromAccount: "From account",
+    toAccount: "To account",
     firstBookingOn: "First booking on",
     recurring: "Recurring (subscription, rent, salary …)",
     intervalLabel: "Interval:",
@@ -339,6 +344,8 @@ export const en: Dictionary = {
     ignoredMany: "{count} bookings on or before the cut-off date are not included in the balance (they are part of the opening balance), but still count in the monthly figures.",
   },
   msg: {
+    transferSameAccount: "Please choose two different accounts.",
+    transferSaved: "Transfer saved.",
     accountMissing: "Please choose an account.",
     accountNameRequired: "Please enter a name.",
     accountNameTooLong: "The name is too long (max. 60 characters).",

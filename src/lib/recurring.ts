@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { createTransferLegs } from "@/lib/transfers";
 import { db } from "@/lib/db";
 import { todayUTC } from "@/lib/dates";
 import type { RecurringRule } from "@/generated/prisma/client";
@@ -57,6 +58,27 @@ async function materialize(): Promise<number> {
       let k = firstIndexOnOrAfter(rule, rule.nextDue);
       let date = occurrence(rule, k);
       while (date <= today) {
+        if (rule.type === "TRANSFER" && rule.toAccountId) {
+          // Umbuchung: nur anlegen, wenn der Termin noch nicht gebucht ist (idempotent)
+          const existing = await tx.transaction.findUnique({
+            where: { recurringRuleId_date: { recurringRuleId: rule.id, date } },
+            select: { id: true },
+          });
+          if (!existing) {
+            await createTransferLegs(tx, {
+              amountCents: rule.amountCents,
+              date,
+              note: rule.note,
+              fromId: rule.accountId,
+              toId: rule.toAccountId,
+              recurringRuleId: rule.id,
+            });
+            created++;
+          }
+          k++;
+          date = occurrence(rule, k);
+          continue;
+        }
         await tx.transaction.upsert({
           where: { recurringRuleId_date: { recurringRuleId: rule.id, date } },
           create: {

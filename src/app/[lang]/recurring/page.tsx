@@ -35,7 +35,11 @@ async function RecurringList() {
   const [rules, fixedCosts] = await Promise.all([
     db.recurringRule.findMany({
       orderBy: [{ active: "desc" }, { type: "asc" }, { amountCents: "desc" }],
-      include: { _count: { select: { transactions: true } } },
+      include: {
+        _count: { select: { transactions: true } },
+        account: { select: { name: true } },
+        toAccount: { select: { name: true } },
+      },
     }),
     getMonthlyFixedCostsCents(),
   ]);
@@ -66,15 +70,24 @@ async function RecurringList() {
           <tbody className="divide-y divide-line-soft">
             {rules.map((r) => (
               <tr key={r.id} className={r.active ? "" : "text-ink-4"}>
-                <td className="td-cell">{categoryLabel(t, r.category)}</td>
+                <td className="td-cell">
+                  {categoryLabel(t, r.category)}
+                  {r.type === "TRANSFER" && (
+                    <div className="text-xs text-ink-3">{r.account.name} → {r.toAccount?.name}</div>
+                  )}
+                </td>
                 <td className="td-cell text-ink-3">{r.note}</td>
                 <td className="td-cell">{t.intervals[r.interval as RecurringInterval] ?? r.interval}</td>
                 <td className="td-cell tabular-nums">
                   {r.active ? fmt.date(r.nextDue) : <span className="text-xs font-medium">{r_.paused}</span>}
                   <div className="text-xs text-ink-4">{tf(r_.bookedSince, { count: r._count.transactions, date: fmt.date(r.startDate) })}</div>
                 </td>
-                <td className={`td-cell text-right font-medium tabular-nums ${r.type === "INCOME" ? "text-pos" : "text-neg"}`}>
-                  {r.type === "INCOME" ? "+" : "−"}
+                <td
+                  className={`td-cell text-right font-medium tabular-nums ${
+                    r.type === "TRANSFER" ? "" : r.type === "INCOME" ? "text-pos" : "text-neg"
+                  }`}
+                >
+                  {r.type === "TRANSFER" ? "" : r.type === "INCOME" ? "+" : "−"}
                   {fmt.cents(r.amountCents)}
                 </td>
                 <td className="td-cell text-right whitespace-nowrap">

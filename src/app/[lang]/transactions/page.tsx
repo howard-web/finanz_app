@@ -7,9 +7,11 @@ import { MonthFilter } from "@/components/MonthFilter";
 import { TransactionList } from "@/components/TransactionList";
 import { PageHeader, Skeleton, StatCard } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getAccounts, getDefaultAccountId } from "@/lib/accounts";
 import { getMonthTotals } from "@/lib/cashflow";
+import { getTransferRoutes } from "@/lib/transfers";
 import { currentMonth, isValidMonth, monthRange, toDateInput, todayUTC } from "@/lib/dates";
 import { materializeRecurring } from "@/lib/recurring";
 
@@ -40,6 +42,7 @@ async function NewTransactionForm({ submitLabel }: { submitLabel: string }) {
     <TransactionForm
       action={createTransaction}
       accounts={accounts}
+      kinds={["EXPENSE", "INCOME", "TRANSFER"]}
       allowRecurring
       resetOnSuccess
       submitLabel={submitLabel}
@@ -66,13 +69,14 @@ async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
   const { start, end } = monthRange(month);
   const [transactions, totals] = await Promise.all([
     db.transaction.findMany({
-      where: { date: { gte: start, lt: end }, ...(TYPE_FILTERS[filter] && { type: TYPE_FILTERS[filter] }) },
+      where: { date: { gte: start, lt: end }, ...TYPE_FILTERS[filter] },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: { account: { select: { name: true } } },
     }),
     getMonthTotals(month),
   ]);
   const accountCount = await db.account.count();
+  const routes = await getTransferRoutes(transactions.flatMap((tx) => (tx.transferId ? [tx.transferId] : [])));
 
   return (
     <section className="grid gap-4">
@@ -90,14 +94,22 @@ async function MonthView({ searchParams }: { searchParams: PageProps<"/[lang]/tr
         />
       </div>
       <div className="card p-2">
-        <TransactionList transactions={transactions} showAccount={accountCount > 1} />
+        <TransactionList transactions={transactions} showAccount={accountCount > 1} transferRoutes={routes} />
       </div>
     </section>
   );
 }
 
-/** Filter der Buchungsliste nach Richtung; Schlüssel = Wert von `?type=`. */
-const TYPE_FILTERS = { all: null, income: "INCOME", expense: "EXPENSE" } as const;
+/**
+ * Filter der Buchungsliste; Schlüssel = Wert von `?type=`.
+ * Eine Umbuchung erscheint als eine Zeile (ihr Abgang), Einnahmen/Ausgaben ohne Umbuchungen.
+ */
+const TYPE_FILTERS: Record<"all" | "income" | "expense" | "transfer", Prisma.TransactionWhereInput> = {
+  all: { OR: [{ transferId: null }, { type: "EXPENSE" }] },
+  income: { type: "INCOME", transferId: null },
+  expense: { type: "EXPENSE", transferId: null },
+  transfer: { type: "EXPENSE", transferId: { not: null } },
+};
 type TypeFilter = keyof typeof TYPE_FILTERS;
 
 async function TypeFilterButtons({ month, active }: { month: string; active: TypeFilter }) {
@@ -106,6 +118,7 @@ async function TypeFilterButtons({ month, active }: { month: string; active: Typ
     all: t.cashflow.filterAll,
     income: t.cashflow.income,
     expense: t.cashflow.expenses,
+    transfer: t.cashflow.transfers,
   };
   return (
     <div className="flex gap-1" role="group" aria-label={t.cashflow.filterLabel}>

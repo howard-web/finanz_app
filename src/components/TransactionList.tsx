@@ -8,8 +8,19 @@ import type { Transaction } from "@/generated/prisma/client";
 
 type Row = Transaction & { account?: { name: string } };
 
-/** `showAccount`: Kontoname unter der Kategorie anzeigen (sinnvoll ab zwei Konten). */
-export async function TransactionList({ transactions, showAccount = false }: { transactions: Row[]; showAccount?: boolean }) {
+/**
+ * `showAccount`: Kontoname unter der Kategorie anzeigen (sinnvoll ab zwei Konten).
+ * Umbuchungen erscheinen mit ihrem Abgang als eine Zeile „Quelle → Ziel“ in neutraler Farbe.
+ */
+export async function TransactionList({
+  transactions,
+  showAccount = false,
+  transferRoutes,
+}: {
+  transactions: Row[];
+  showAccount?: boolean;
+  transferRoutes?: Map<string, { from: string; to: string }>;
+}) {
   const { t, fmt, href } = await getI18n();
   if (transactions.length === 0) {
     return <EmptyState>{t.cashflow.empty}</EmptyState>;
@@ -27,7 +38,11 @@ export async function TransactionList({ transactions, showAccount = false }: { t
           </tr>
         </thead>
         <tbody className="divide-y divide-line-soft">
-          {transactions.map((tx) => (
+          {transactions.map((tx) => {
+            const route = tx.transferId ? transferRoutes?.get(tx.transferId) : undefined;
+            const amountClass = tx.transferId ? "text-ink" : tx.type === "INCOME" ? "text-pos" : "text-neg";
+            const sign = tx.transferId ? "" : tx.type === "INCOME" ? "+" : "−";
+            return (
             <tr key={tx.id} className="hover:bg-surface-2">
               <td className="td-cell whitespace-nowrap text-ink-2 tabular-nums">{fmt.date(tx.date)}</td>
               <td className="td-cell">
@@ -39,14 +54,18 @@ export async function TransactionList({ transactions, showAccount = false }: { t
                     </span>
                   )}
                 </span>
-                {showAccount && tx.account && <div className="text-xs text-ink-3">{tx.account.name}</div>}
+                {route ? (
+                  <div className="text-xs text-ink-3">{route.from} → {route.to}</div>
+                ) : (
+                  showAccount && tx.account && <div className="text-xs text-ink-3">{tx.account.name}</div>
+                )}
               </td>
               <td className="td-cell max-w-xs">
                 {tx.counterparty && <div className="truncate text-ink">{tx.counterparty}</div>}
                 <div className="truncate text-xs text-ink-3" title={tx.note ?? undefined}>{tx.note}</div>
               </td>
-              <td className={`td-cell text-right font-medium whitespace-nowrap tabular-nums ${tx.type === "INCOME" ? "text-pos" : "text-neg"}`}>
-                {tx.type === "INCOME" ? "+" : "−"}
+              <td className={`td-cell text-right font-medium whitespace-nowrap tabular-nums ${amountClass}`}>
+                {sign}
                 {fmt.cents(tx.amountCents)}
               </td>
               <td className="td-cell text-right whitespace-nowrap">
@@ -56,7 +75,8 @@ export async function TransactionList({ transactions, showAccount = false }: { t
                 <DeleteButton action={deleteTransaction.bind(null, tx.id)} />
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

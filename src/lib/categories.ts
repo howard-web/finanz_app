@@ -29,6 +29,12 @@ export const ACCOUNT_KINDS = ["CHECKING", "DAILY", "SAVINGS", "CREDIT_CARD", "LO
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 export const DEBT_ACCOUNT_KINDS: readonly AccountKind[] = ["CREDIT_CARD", "LOAN"];
 
+/** Kategorie beider Hälften einer Umbuchung (nicht frei wählbar). */
+export const TRANSFER_CATEGORY = "Umbuchung";
+/** Buchungsarten im Formular: Einnahme, Ausgabe oder Umbuchung zwischen zwei Konten. */
+export const ENTRY_KINDS = ["EXPENSE", "INCOME", "TRANSFER"] as const;
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+
 export const RECURRING_INTERVALS = ["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const;
 export type RecurringInterval = (typeof RECURRING_INTERVALS)[number];
 

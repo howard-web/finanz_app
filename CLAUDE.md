@@ -77,6 +77,7 @@ prisma/schema.prisma   Account, Transaction, RecurringRule, Asset, PriceCache, A
 - **Wiederkehrende Buchungen:** `materializeRecurring()` bucht fällige Termine beim Seitenaufruf, idempotent über `@@unique([recurringRuleId, date])`. Termine immer vom Startdatum aus berechnen (Monatsende klemmen). Intervalle: WEEKLY, MONTHLY, QUARTERLY, YEARLY.
 - **Konten** (`Account`, `lib/accounts.ts`): Arten CHECKING, DAILY, SAVINGS, CREDIT_CARD, LOAN, CASH. Jede Buchung und jede Abo-Regel gehört zu genau einem Konto (`accountId`, Pflicht). Schulden (Darlehen, Kreditkarte) haben einen negativen Stand. Archivierte Konten fehlen in der Auswahl, zählen aber weiter zur Summe. Löschen nur ohne Buchungen/Abos.
 - **Kontostand je Konto** = Startguthaben (Kontostand am Ende des Stichtags, am `Account`) + Buchungen dieses Kontos *nach* dem Stichtag. **Nettovermögen** = Summe aller Konten + Depotwert.
+- **Umbuchungen** (`lib/transfers.ts`): zwei Buchungen mit gleicher `transferId`, Kategorie „Umbuchung“ – Abgang (EXPENSE) auf dem Quellkonto, Zugang (INCOME) auf dem Zielkonto. Sie zählen **nicht** in Einnahmen/Ausgaben/Saldo/Torte/Fixkosten (Abfragen filtern `transferId: null`). Im Cashflow erscheint nur der Abgang als eine Zeile „Quelle → Ziel“, neutral gefärbt. Bearbeiten/Löschen wirkt immer auf beide Hälften. Wiederkehrend: `RecurringRule.type = "TRANSFER"` mit `toAccountId`; die Regel hängt nur am Abgang (wegen `@@unique([recurringRuleId, date])`).
 - **Standardkonto** (`getDefaultAccountId`) = erstes aktives Konto; CSV-Import und Dividenden buchen vorerst dorthin. Die Migration `…_accounts` hat das frühere einzige Konto als „Girokonto“ (`acc_girokonto`) angelegt und das Startguthaben aus `AppSettings` übernommen.
 - **FX:** aktueller Kurs (`EUR=X` für USD, sonst `XXXEUR=X`), GBp/Pence ÷ 100. Bewusste Vereinfachung: Einstand, Verlauf und Dividenden mit aktuellem Kurs.
 - **CSV-Import:** Parsing im Browser; `importKey` (Datum|Betrag|Text|laufende Nr.) verhindert Doppelimporte; mögliches Duplikat = manuelle/Abo-Buchung gleicher Betrag ±3 Tage; `importBatch` für „Rückgängig“.
@@ -106,6 +107,6 @@ prisma/schema.prisma   Account, Transaction, RecurringRule, Asset, PriceCache, A
 ## Bekannte Einschränkungen / offene Ideen
 
 - Keine Verkäufe von Wertpapieren; Bestand = Summe der Käufe.
-- Noch keine Umbuchungen zwischen Konten; CSV-Import/Abos ohne Kontowahl, kein Konto-Filter im Cashflow (geplant).
+- CSV-Import und normale Abos ohne Kontowahl, kein Konto-Filter im Cashflow (geplant).
 - Nur EUR als Basiswährung. Yahoo Finance hat keine offizielle API.
 - Keine Lizenzdatei (= alle Rechte vorbehalten); MIT-Lizenz wurde angesprochen, aber noch nicht entschieden.

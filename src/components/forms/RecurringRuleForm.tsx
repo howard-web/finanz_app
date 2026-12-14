@@ -9,10 +9,21 @@ import { FieldError, FormMessage } from "./FormFeedback";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  defaults: { amount: string; type: TransactionType; category: string; note: string; interval: string };
+  defaults: {
+    amount: string;
+    type: TransactionType;
+    category: string;
+    note: string;
+    interval: string;
+    accountId: string;
+    toAccountId: string;
+  };
+  accounts: { id: string; name: string }[];
+  /** Wiederkehrende Umbuchung: Von/Auf-Konto statt Typ und Kategorie. */
+  transfer?: boolean;
 };
 
-export function RecurringRuleForm({ action, defaults }: Props) {
+export function RecurringRuleForm({ action, defaults, accounts, transfer = false }: Props) {
   const { t } = useI18n();
   const [state, formAction, pending] = useActionState(action, {});
   const [type, setType] = useState<TransactionType>(defaults.type);
@@ -21,14 +32,33 @@ export function RecurringRuleForm({ action, defaults }: Props) {
 
   return (
     <form action={formAction} className="grid gap-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="type" className="field-label">{t.common.type}</label>
-          <select id="type" name="type" value={type} onChange={(e) => setType(e.target.value as TransactionType)} className="field">
-            <option value="EXPENSE">{t.common.expense}</option>
-            <option value="INCOME">{t.common.income}</option>
-          </select>
+      {transfer && (
+        <div className="grid grid-cols-2 gap-3">
+          {(["accountId", "toAccountId"] as const).map((name) => (
+            <div key={name}>
+              <label htmlFor={name} className="field-label">
+                {name === "accountId" ? t.transactionForm.fromAccount : t.transactionForm.toAccount}
+              </label>
+              <select id={name} name={name} key={v[name]} defaultValue={v[name]} className="field">
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+              <FieldError state={state} name={name} />
+            </div>
+          ))}
         </div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        {!transfer && (
+          <div>
+            <label htmlFor="type" className="field-label">{t.common.type}</label>
+            <select id="type" name="type" value={type} onChange={(e) => setType(e.target.value as TransactionType)} className="field">
+              <option value="EXPENSE">{t.common.expense}</option>
+              <option value="INCOME">{t.common.income}</option>
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="interval" className="field-label">{t.common.interval}</label>
           <select id="interval" name="interval" defaultValue={v.interval} className="field">
@@ -43,21 +73,23 @@ export function RecurringRuleForm({ action, defaults }: Props) {
         <input id="amount" name="amount" inputMode="decimal" defaultValue={v.amount} className="field tabular-nums" required />
         <FieldError state={state} name="amount" />
       </div>
-      <div>
-        <label htmlFor="category" className="field-label">{t.common.category}</label>
-        <select
-          id="category"
-          name="category"
-          key={`${type}-${v.category}`}
-          defaultValue={categories.includes(v.category) ? v.category : categories[0]}
-          className="field"
-        >
-          {categories.map((c) => (
-            <option key={c} value={c}>{categoryLabel(t, c)}</option>
-          ))}
-        </select>
-        <FieldError state={state} name="category" />
-      </div>
+      {!transfer && (
+        <div>
+          <label htmlFor="category" className="field-label">{t.common.category}</label>
+          <select
+            id="category"
+            name="category"
+            key={`${type}-${v.category}`}
+            defaultValue={categories.includes(v.category) ? v.category : categories[0]}
+            className="field"
+          >
+            {categories.map((c) => (
+              <option key={c} value={c}>{categoryLabel(t, c)}</option>
+            ))}
+          </select>
+          <FieldError state={state} name="category" />
+        </div>
+      )}
       <div>
         <label htmlFor="note" className="field-label">{t.common.note}</label>
         <input id="note" name="note" defaultValue={v.note} className="field" maxLength={500} />

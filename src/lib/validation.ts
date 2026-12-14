@@ -3,6 +3,7 @@ import { parseAmountToCents, parseDecimal } from "./money";
 import { parseDateInput } from "./dates";
 import {
   ACCOUNT_KINDS,
+  ENTRY_KINDS,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   RECURRING_INTERVALS,
@@ -49,26 +50,49 @@ const positiveNumber = (messageKey: string) =>
 
 function withCategoryCheck<T extends { type: string; category: string }>(schema: z.ZodType<T>) {
   return schema.refine(
-    (d) => (d.type === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).includes(d.category as never),
+    (d) =>
+      d.type === "TRANSFER" ||
+      (d.type === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).includes(d.category as never),
     { message: "categoryMismatch", path: ["category"] },
   );
 }
 
+/** Einnahme, Ausgabe oder Umbuchung (dann mit Zielkonto statt Kategorie). */
 export const transactionSchema = withCategoryCheck(
   z.object({
     amount: amountCents,
-    type: z.enum(TRANSACTION_TYPES, { message: "typeMissing" }),
-    category: z.string().min(1, "categoryMissing"),
+    type: z.enum(ENTRY_KINDS, { message: "typeMissing" }),
+    category: z.string().default(""),
     date: dateField,
     note: note,
     accountId: z.string().min(1, "accountMissing"),
+    toAccountId: z.string().default(""),
     isRecurring: z
       .string()
       .optional()
       .transform((v) => v === "on"),
     interval: z.enum(RECURRING_INTERVALS, { message: "invalid" }).default("MONTHLY"),
   }),
-);
+)
+  .refine((d) => d.type !== "TRANSFER" || d.toAccountId !== "", {
+    message: "accountMissing",
+    path: ["toAccountId"],
+  })
+  .refine((d) => d.type !== "TRANSFER" || d.toAccountId !== d.accountId, {
+    message: "transferSameAccount",
+    path: ["toAccountId"],
+  });
+
+/** Bearbeiten einer wiederkehrenden Umbuchung. */
+export const transferRuleUpdateSchema = z
+  .object({
+    amount: amountCents,
+    note: note,
+    interval: z.enum(RECURRING_INTERVALS, { message: "invalid" }),
+    accountId: z.string().min(1, "accountMissing"),
+    toAccountId: z.string().min(1, "accountMissing"),
+  })
+  .refine((d) => d.toAccountId !== d.accountId, { message: "transferSameAccount", path: ["toAccountId"] });
 
 export const recurringRuleUpdateSchema = withCategoryCheck(
   z.object({

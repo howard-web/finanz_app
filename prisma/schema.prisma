@@ -29,6 +29,9 @@ model Transaction {
   dividendKey     String?        @unique
   accountId       String
   account         Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  /// Umbuchung: beide Hälften (EXPENSE auf dem Quellkonto, INCOME auf dem Zielkonto) teilen diese ID.
+  /// Umbuchungen zählen nicht als Einnahme/Ausgabe.
+  transferId      String?
   createdAt       DateTime       @default(now())
 
   @@unique([recurringRuleId, date])
@@ -37,21 +40,26 @@ model Transaction {
   @@index([counterparty])
   @@index([assetSymbol])
   @@index([accountId])
+  @@index([transferId])
 }
 
 /// Vorlage für wiederkehrende Buchungen (Abos, Gehalt, Miete ...).
 model RecurringRule {
   id           String        @id @default(cuid())
   amountCents  Int
-  type         String // "INCOME" | "EXPENSE"
+  type         String // "INCOME" | "EXPENSE" | "TRANSFER"
   category     String
   note         String?
   interval     String // "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY"
   startDate    DateTime
   nextDue      DateTime
   active       Boolean       @default(true)
+  /// Konto der Buchung; bei Umbuchungen (type "TRANSFER") das Quellkonto
   accountId    String
-  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  account      Account       @relation("RuleSource", fields: [accountId], references: [id], onDelete: Restrict)
+  /// Nur bei Umbuchungen: Zielkonto
+  toAccountId  String?
+  toAccount    Account?      @relation("RuleTarget", fields: [toAccountId], references: [id], onDelete: Restrict)
   createdAt    DateTime      @default(now())
   transactions Transaction[]
 }
@@ -70,7 +78,8 @@ model Account {
   archived            Boolean         @default(false)
   createdAt           DateTime        @default(now())
   transactions        Transaction[]
-  recurringRules      RecurringRule[]
+  recurringRules      RecurringRule[] @relation("RuleSource")
+  incomingRules       RecurringRule[] @relation("RuleTarget")
 }
 
 /// Ein Kauf (Lot) eines Wertpapiers. Preis in der Handelswährung des Assets.
