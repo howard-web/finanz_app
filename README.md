@@ -1,6 +1,6 @@
 # Finanzen – Personal Finance & Portfolio
 
-Lokale Web-App für den Überblick über die eigenen Finanzen: mehrere Konten (Giro, Tagesgeld, Darlehen …), Einnahmen und Ausgaben, Umbuchungen, Abos und Daueraufträge, Wertpapierdepot mit aktuellen Kursen, Dividenden und Nettovermögen, alles in Euro. Die Daten liegen in einer SQLite-Datei auf deinem Rechner.
+Lokale Web-App für den Überblick über die eigenen Finanzen: mehrere Konten (Giro, Tagesgeld, Darlehen …), Einnahmen und Ausgaben, Umbuchungen, Abos und Daueraufträge, Wertpapierdepot mit aktuellen Kursen, Dividenden und Nettovermögen, alles in Euro. Die Daten liegen in einer SQLite-Datei auf deinem Rechner. Im Browser lässt sie sich als App installieren und öffnet sich dann in einem eigenen Fenster mit Symbol im Dock bzw. Startmenü.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-2563eb)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-16a34a)
@@ -87,6 +87,21 @@ Danach läuft die App unter **http://localhost:3000**. Du wirst automatisch auf 
 
 > **Achtung:** `npm run db:seed` löscht alle vorhandenen Daten und ersetzt sie durch Beispieldaten. Nur für einen ersten Eindruck verwenden.
 
+### Als App installieren (für den Alltag)
+
+Für die tägliche Nutzung die App im Produktionsmodus starten – schneller als der Entwicklungsserver und nur auf diesem Rechner erreichbar:
+
+```bash
+npm run app                    # baut die App und startet sie auf http://localhost:3000
+```
+
+Dann im Browser einmalig als App installieren; sie öffnet sich danach in einem eigenen Fenster mit eigenem Symbol im Dock bzw. Startmenü:
+
+- **Chrome / Edge:** Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren …“ (oder das Installieren-Symbol rechts in der Adressleiste)
+- **Safari (macOS):** Ablage → „Zum Dock hinzufügen …“
+
+Der Server (`npm run app`) muss laufen, solange die App benutzt wird. Nach Code-Änderungen einfach neu starten – `npm run app` baut jedes Mal neu.
+
 ### Erste Schritte mit eigenen Daten
 
 1. **Konten:** deine Konten anlegen und jeweils den aktuellen Kontostand mit Datum als Startguthaben eintragen (Darlehen mit negativem Betrag), damit das Nettovermögen stimmt.
@@ -99,6 +114,7 @@ Danach läuft die App unter **http://localhost:3000**. Du wirst automatisch auf 
 | Befehl | Zweck |
 | --- | --- |
 | `npm run dev` | Entwicklungsserver auf Port 3000 |
+| `npm run app` | Produktions-Build erstellen und nur lokal starten (Port 3000) – für den Alltag |
 | `npm run build` / `npm start` | Produktions-Build erstellen und starten |
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | Neue Migration nach Schema-Änderung erstellen (`prisma migrate dev`) |
@@ -110,7 +126,7 @@ Danach läuft die App unter **http://localhost:3000**. Du wirst automatisch auf 
 - **Alles bleibt lokal:** Alle Daten liegen in `prisma/dev.db` auf deinem Rechner. Datenbank und `.env` sind von Git ausgeschlossen. Für ein Backup kopierst du einfach `prisma/dev.db`.
 - **Yahoo Finance:** Die App fragt dort nur Ticker-Symbole ab (Kurse, Kursverlauf, Dividenden, Wechselkurse), keine persönlichen Daten.
 - **CSV-Import:** Die Datei wird im Browser gelesen. An den lokalen Server gehen nur Datum, Betrag, Gegenpartei und Verwendungszweck, keine IBANs oder Kontodaten.
-- **Keine Anmeldung:** Die App hat keine Benutzerverwaltung und ist für die Nutzung auf dem eigenen Rechner gedacht. Betreibe sie nicht öffentlich im Internet.
+- **Keine Anmeldung:** Die App hat keine Benutzerverwaltung und ist für die Nutzung auf dem eigenen Rechner gedacht. Betreibe sie nicht öffentlich im Internet. `npm run app` startet sie deshalb nur auf `localhost`, also nicht im Heimnetz erreichbar.
 
 ## Tech-Stack
 
@@ -129,6 +145,7 @@ prisma/
   seed.ts              Beispieldaten
 src/
   app/[lang]/          Seiten (je Sprache): Dashboard, Konten, Cashflow, Abos, Portfolio, Dividenden, Import, Einstellungen
+  app/manifest.ts      Web-App-Manifest (Name, Fenster, Symbole) für die Installation im Browser
   i18n/                Sprachen: Wörterbücher (de.ts, en.ts), Zugriff für Server und Browser
   proxy.ts             Weiterleitung von Adressen ohne Sprachpräfix
   actions/             Server Actions (Speichern, Löschen, Import …)
@@ -136,6 +153,7 @@ src/
   lib/                 Fachlogik: Konten, Umbuchungen, Portfolio, Dividenden, wiederkehrende Buchungen
   lib/market/          Yahoo Finance (Kurse mit Cache) und Wechselkurse
   lib/import/          CSV-Parser, Bank-Erkennung, Kategorie-Regeln
+public/icons/          App-Symbole (PNG; Quellen icon.svg, icon-maskable.svg)
 public/vorstellung.html  Vorstellungsseite (Bilder und Schriften in public/vorstellung/)
 docs/screenshots/      Bilder für diese README
 ```

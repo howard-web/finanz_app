@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -22,8 +22,22 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   const t = dictionaries[hasLocale(lang) ? lang : "de"];
-  return { title: t.meta.title, description: t.meta.description };
+  return {
+    title: t.meta.title,
+    description: t.meta.description,
+    // Installierbare Web-App (Manifest in app/manifest.ts); Symbol für Safari/iOS
+    icons: { apple: "/icons/apple-icon.png" },
+    appleWebApp: { capable: true, title: t.brand },
+  };
 }
+
+/** Fensterfarbe der installierten App, passend zum Seitenhintergrund (--canvas). */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0e" },
+  ],
+};
 
 /** Platzhalter in Größe des Sprachumschalters, solange die URL-Parameter noch laden. */
 function TogglePlaceholder() {

@@ -19,6 +19,7 @@ Nutzer-Doku steht in `README.md`; diese Datei hält fest, was man beim Weiterent
 ```bash
 npm run dev            # Port 3000
 npm run build && npm start
+npm run app            # Alltag: Build + next start nur auf localhost:3000 (installierbare Web-App, Manifest src/app/manifest.ts, Symbole public/icons/)
 npm run lint
 npx tsc --noEmit
 npm run db:seed        # LÖSCHT alle Daten, nur für Test-DBs
