@@ -20,7 +20,7 @@ export const en: Dictionary = {
   },
   theme: { label: "Colour scheme", system: "System", light: "Light", dark: "Dark" },
   language: { label: "Language", de: "Deutsch", en: "English" },
-  footer: { version: "Version" },
+  footer: { version: "Version", about: "What can the app do?" },
   common: {
     transfer: "Transfer",
     account: "Account",

@@ -61,6 +61,12 @@ Lokale Web-App für den Überblick über die eigenen Finanzen: mehrere Konten (G
   <img src="docs/screenshots/portfolio-dunkel.jpg" alt="Portfolio im dunklen Modus" width="49%">
 </p>
 
+## Vorstellungsseite
+
+<img src="docs/screenshots/vorstellung.jpg" width="720" alt="Vorstellungsseite „Ein Abend mit dem Kassenbuch“ mit fallenden Münzen auf einem Münzstapel">
+
+„Ein Abend mit dem Kassenbuch“ stellt die App im Stil der Vorstellungsseiten meiner anderen Apps vor: Buchungen fallen als Münzen auf den Stapel, dazu Bildschirmfotos mit Beispieldaten. Bei laufender App unter http://localhost:3000/vorstellung.html erreichbar, in der App über den Link „Was kann die App?“ in der Fußzeile. Quelle: [`public/vorstellung.html`](public/vorstellung.html) (Bilder und Schriften in `public/vorstellung/`); `?ohne-app` blendet die Knöpfe zur App aus.
+
 ## Schnellstart
 
 Voraussetzung: [Node.js](https://nodejs.org) **22.12 oder neuer**.
@@ -130,6 +136,7 @@ src/
   lib/                 Fachlogik: Konten, Umbuchungen, Portfolio, Dividenden, wiederkehrende Buchungen
   lib/market/          Yahoo Finance (Kurse mit Cache) und Wechselkurse
   lib/import/          CSV-Parser, Bank-Erkennung, Kategorie-Regeln
+public/vorstellung.html  Vorstellungsseite (Bilder und Schriften in public/vorstellung/)
 docs/screenshots/      Bilder für diese README
 ```
 

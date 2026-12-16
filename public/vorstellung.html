@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Finanzen: Konten, Cashflow, Abos, Depot, Dividenden und Nettovermögen in einer lokalen Web-App – auf den Cent genau, ohne Cloud, ohne Tracker.">
+<meta name="theme-color" content="#141a26">
+<link rel="icon" href="/favicon.ico">
+<title>Finanzen – Ein Abend mit dem Kassenbuch</title>
+<link rel="preload" href="vorstellung/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vorstellung/fonts/geist-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!--
+  Vorstellungsseite der Finanz-App – im Stil der Vorstellungsseiten von Gin-, Camping-,
+  Gratulations-, Entpacker- und Außendienst-App („Ein Abend mit dem Kassenbuch“).
+  ?ohne-app blendet alle Buttons zur App aus (Link von außen, z. B. GitHub oder Website).
+  ?static schaltet das Einblenden beim Scrollen ab (für Bildschirmfotos).
+  Bildschirmfotos zeigen die Beispieldaten aus prisma/seed.ts.
+-->
+<script>if (new URLSearchParams(location.search).has('ohne-app')) document.documentElement.classList.add('ohne-app');</script>
+<style>
+  /* Aufruf von außen (?ohne-app): keine Buttons zur App */
+  .ohne-app a[href="/"] { display: none; }
+
+  /* Schriften lokal gehostet – Fraunces & Geist, SIL Open Font License */
+  @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 300 600; font-display: swap;
+    src: url(vorstellung/fonts/fraunces-italic-latin-ext.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 300 600; font-display: swap;
+    src: url(vorstellung/fonts/fraunces-italic-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 300 800; font-display: swap;
+    src: url(vorstellung/fonts/fraunces-normal-latin-ext.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 300 800; font-display: swap;
+    src: url(vorstellung/fonts/fraunces-normal-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Geist'; font-style: normal; font-weight: 300 700; font-display: swap;
+    src: url(vorstellung/fonts/geist-normal-latin-ext.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Geist'; font-style: normal; font-weight: 300 700; font-display: swap;
+    src: url(vorstellung/fonts/geist-normal-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  :root {
+    --bg: oklch(0.17 0.03 260);
+    --bg-2: oklch(0.21 0.035 260);
+    --fg: oklch(0.96 0.012 85);
+    --muted: oklch(0.76 0.025 255);
+    --gold: oklch(0.83 0.15 80);
+    --gold-soft: oklch(0.83 0.15 80 / 0.16);
+    --minze: oklch(0.8 0.13 165);           /* App-Grün (Guthaben), aufgehellt */
+    --minze-soft: oklch(0.7 0.13 165 / 0.18);
+    --rot: oklch(0.72 0.17 25);
+    --line: oklch(1 0 0 / 0.13);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Geist", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  code { font-size: .88em; padding: .08em .35em; border-radius: .3rem; background: oklch(1 0 0 / .08); }
+  .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+  .eyebrow { font-size: .74rem; letter-spacing: .28em; text-transform: uppercase; color: var(--minze); font-weight: 500; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -.01em; line-height: 1.08; }
+  h2 { font-size: clamp(2rem, 5vw, 3.2rem); }
+  h1 em, h2 em, h3 em { font-style: italic; color: var(--gold); font-weight: 400; }
+  p.lead { color: var(--muted); font-size: 1.08rem; max-width: 34rem; }
+
+  /* Knöpfe */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .95rem 1.5rem; border-radius: 999px; font: inherit; font-weight: 500; font-size: .98rem; cursor: pointer; border: 0; transition: transform .25s, box-shadow .25s, background .25s; white-space: nowrap; }
+  .btn-primary { background: linear-gradient(120deg, oklch(0.88 0.13 88), oklch(0.78 0.15 65)); color: oklch(0.2 0.03 260); box-shadow: 0 10px 30px -10px oklch(0.8 0.15 70 / .8); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -10px oklch(0.8 0.15 70 / .95); }
+  .btn-ghost { border: 1px solid oklch(1 0 0 / .3); background: oklch(0.17 0.03 260 / .35); color: var(--fg); backdrop-filter: blur(10px); }
+  .btn-ghost:hover { background: oklch(1 0 0 / .08); }
+
+  /* Banderole: Geldscheinband – zieht sich wie Pack- und Messband der anderen Seiten durch */
+  .banderole { position: relative; display: flex; align-items: center; justify-content: center; gap: .8em; overflow: hidden; white-space: nowrap;
+    font: 800 .6rem/1 var(--sans); letter-spacing: .24em; color: oklch(0.25 0.04 260);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 18px, oklch(1 0 0 / .18) 18px 19px, transparent 19px 38px),
+      linear-gradient(180deg, oklch(0.88 0.14 88), oklch(0.8 0.15 78));
+    box-shadow: 0 2px 6px oklch(0 0 0 / .25), inset 0 2px 0 oklch(1 0 0 / .25), inset 0 -2px 0 oklch(0 0 0 / .12); }
+  .banderole i { font-style: normal; font-size: 1.1em; opacity: .75; }
+
+  /* ---------- Hero: Schreibtisch am Abend, Kassenbuch aufgeschlagen ---------- */
+  .hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; isolation: isolate; overflow: hidden; }
+  .tisch { position: absolute; inset: 0; z-index: -3; background:
+      radial-gradient(55% 45% at 72% 18%, oklch(0.85 0.1 80 / .22), transparent 70%),
+      radial-gradient(70% 50% at 50% 45%, oklch(0.32 0.05 260 / .6), transparent 75%),
+      linear-gradient(180deg, oklch(0.15 0.025 260) 0%, oklch(0.19 0.035 260) 60%, var(--bg) 100%); }
+  /* Linien des Kassenbuchs mit roter Randlinie */
+  .tisch::before { content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, transparent calc(8% - 1px), oklch(0.65 0.17 25 / .28) calc(8% - 1px) calc(8% + 1px), transparent calc(8% + 1px)),
+      repeating-linear-gradient(180deg, transparent 0 2.3rem, oklch(0.75 0.08 250 / .06) 2.3rem calc(2.3rem + 1px));
+    mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 70%, transparent 100%); }
+  /* Lichtkegel der Schreibtischlampe */
+  .lampe { position: absolute; top: -10vh; right: 12%; width: 42vw; min-width: 260px; height: 120vh; transform-origin: top center; rotate: 18deg;
+    background: linear-gradient(180deg, oklch(0.92 0.08 85 / .16), oklch(0.92 0.08 85 / .04) 60%, transparent 85%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); filter: blur(8px); pointer-events: none; }
+  /* Glitzern in der Luft */
+  .glanz i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: oklch(0.92 0.1 88); left: var(--x); top: var(--y); opacity: 0; animation: glitzern var(--d) ease-in-out var(--delay) infinite; }
+  @keyframes glitzern { 0% { transform: translate(0, 0); opacity: 0 } 20% { opacity: .5 } 80% { opacity: .35 } 100% { transform: translate(var(--sx), -60px); opacity: 0 } }
+
+  /* Die Kasse: Münzstapel, auf den Buchungen klimpernd fallen */
+  .kasse { position: relative; width: min(70vw, 300px); aspect-ratio: 1; margin: 7rem auto 1.4rem; }
+  .kasse .ring { position: absolute; inset: 4%; border-radius: 50%; border: 2px dashed oklch(0.83 0.15 80 / .4); animation: drehen 30s linear infinite; }
+  .kasse .ring.zwei { inset: -4%; border: 1px dotted oklch(0.8 0.13 165 / .35); animation-duration: 60s; animation-direction: reverse; }
+  .kasse .teller { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, oklch(0.32 0.05 258), oklch(0.2 0.035 260) 70%); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .1), 0 30px 60px -20px oklch(0 0 0 / .8); }
+  @keyframes drehen { to { rotate: 360deg } }
+  .stapel { position: absolute; left: 50%; bottom: 24%; width: 46%; height: 40%; translate: -50% 0; }
+  .muenze { position: absolute; left: 0; width: 100%; aspect-ratio: 3.2 / 1; border-radius: 50%;
+    background: radial-gradient(60% 70% at 40% 35%, oklch(0.93 0.11 92), oklch(0.8 0.15 78) 60%, oklch(0.7 0.14 70));
+    box-shadow: 0 .55rem 0 oklch(0.62 0.13 68), 0 .55rem 0 1px oklch(0.45 0.09 65), 0 1.2rem 1.4rem -0.4rem oklch(0 0 0 / .6), inset 0 0 0 2px oklch(0.95 0.08 92 / .6);
+    display: grid; place-items: center; font: 600 1.05rem/1 var(--serif); color: oklch(0.55 0.12 70); }
+  .muenze span { scale: 1 .55; text-shadow: 0 1px 0 oklch(1 0 0 / .4); }
+  /* fallende Münze: kippt im Flug und landet oben auf dem Stapel */
+  .fall { position: absolute; left: 50%; top: 0; width: 26%; aspect-ratio: 1; margin-left: -13%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 38% 32%, oklch(0.95 0.1 92), oklch(0.82 0.15 78) 55%, oklch(0.68 0.14 68));
+    box-shadow: inset 0 0 0 3px oklch(0.95 0.08 92 / .6), 0 8px 18px oklch(0 0 0 / .4);
+    display: grid; place-items: center; font: 600 1.4rem/1 var(--serif); color: oklch(0.55 0.12 70);
+    animation: fallen var(--d) cubic-bezier(.5, 0, .9, .6) forwards; }
+  @keyframes fallen {
+    0% { opacity: 0; transform: translate(var(--x0), -40%) rotateX(0deg) rotate(var(--r)) }
+    15% { opacity: 1 }
+    85% { opacity: 1; transform: translate(0, 175%) rotateX(1000deg) rotate(0deg) }
+    100% { opacity: 0; transform: translate(0, 190%) rotateX(1080deg) scaleY(.3) }
+  }
+  /* Betrag steigt nach dem Aufprall auf */
+  .betrag { position: absolute; left: 50%; top: 40%; translate: -50% 0; font: 600 .95rem/1 var(--sans); white-space: nowrap; pointer-events: none; opacity: 0;
+    padding: .3rem .6rem; border-radius: 999px; background: oklch(0.2 0.035 260 / .85); border: 1px solid var(--line);
+    animation: steigen 1.6s ease-out forwards; }
+  .betrag.plus { color: var(--minze); } .betrag.minus { color: var(--rot); }
+  @keyframes steigen { 0% { opacity: 0; transform: translateY(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(-4.5rem) } }
+
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(180deg, transparent 0%, transparent 50%, oklch(0.17 0.03 260 / .75) 78%, var(--bg) 100%); }
+  .hero-inner { padding: 4.5rem 0 4.5rem; }
+  .open-sign { display: inline-flex; align-items: center; gap: .6rem; padding: .45rem .95rem; border-radius: 999px; border: 1px solid oklch(0.83 0.15 80 / .45); background: oklch(0.17 0.03 260 / .5); backdrop-filter: blur(8px); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .open-sign i { width: .5rem; height: .5rem; border-radius: 50%; background: oklch(0.8 0.17 145); box-shadow: 0 0 12px 2px oklch(0.8 0.17 145 / .8); animation: glimmen 3s infinite; }
+  @keyframes glimmen { 0%, 100% { opacity: 1 } 40% { opacity: .55 } 60% { opacity: .9 } }
+  .hero h1 { font-size: clamp(2.2rem, 9.2vw, 6.4rem); margin: 1.1rem 0 1rem; text-shadow: 0 4px 40px oklch(0 0 0 / .5); }
+  .hero h1 .small { display: block; font-size: .36em; font-style: italic; font-weight: 300; color: var(--minze); letter-spacing: .02em; margin-bottom: .2rem; }
+  .hero p { font-size: clamp(1.05rem, 2.6vw, 1.28rem); color: oklch(0.93 0.012 85); max-width: 31rem; text-shadow: 0 2px 18px oklch(0 0 0 / .7); }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+  .scroll-cue { position: absolute; bottom: 1.2rem; left: 50%; translate: -50% 0; font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); display: grid; justify-items: center; gap: .5rem; }
+  .scroll-cue::after { content: ""; width: 1px; height: 2.2rem; background: linear-gradient(var(--gold), transparent); animation: cue 2.2s ease-in-out infinite; transform-origin: top; }
+  @keyframes cue { 0% { transform: scaleY(0) } 50% { transform: scaleY(1) } 100% { transform: scaleY(1); opacity: 0 } }
+
+  /* ---------- Kontoauszug (Zahlen) ---------- */
+  .schein-sec { position: relative; padding: 6rem 0 5rem; }
+  .schein-sec::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 60% at 80% 30%, var(--minze-soft), transparent 70%); }
+  .schein-grid { display: grid; gap: 3rem; align-items: center; }
+  .schein { position: relative; padding: 3rem 2rem 2rem; border-radius: 1.2rem; overflow: hidden; background: linear-gradient(160deg, oklch(0.25 0.04 260 / .92), oklch(0.2 0.035 260 / .96));
+    border: 1px solid oklch(0.83 0.15 80 / .3); box-shadow: 0 30px 80px -30px oklch(0 0 0 / .8), inset 0 0 0 6px var(--bg), inset 0 0 0 7px oklch(0.83 0.15 80 / .2); }
+  .schein > .banderole { position: absolute; top: 1.1rem; left: -10%; right: -10%; height: 1.25rem; rotate: -2deg; }
+  .schein h3 { text-align: center; font-size: 1.7rem; font-style: italic; font-weight: 400; color: var(--gold); margin-top: .6rem; }
+  .schein .sub { text-align: center; font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); margin: .3rem 0 1.6rem; }
+  .schein .flourish { display: flex; align-items: center; gap: .8rem; color: var(--gold); opacity: .7; margin: 0 auto 1.4rem; width: 60%; }
+  .schein .flourish::before, .schein .flourish::after { content: ""; flex: 1; height: 1px; background: currentColor; }
+  .zeile { display: flex; align-items: baseline; gap: .6rem; padding: .7rem 0; }
+  .zeile .name { font-family: var(--serif); font-size: 1.25rem; }
+  .zeile .desc { display: block; font-family: var(--sans); font-size: .82rem; color: var(--muted); }
+  .zeile .dots { flex: 1; border-bottom: 1px dotted oklch(1 0 0 / .3); transform: translateY(-.35rem); min-width: 1rem; }
+  .zeile .num { font-family: var(--serif); font-size: 1.5rem; color: var(--gold); font-variant-numeric: oldstyle-nums; white-space: nowrap; }
+  .schein .summe { display: flex; justify-content: space-between; align-items: baseline; margin-top: .6rem; padding-top: .9rem; border-top: 3px double oklch(0.83 0.15 80 / .45); }
+  .schein .summe span { font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+  .schein .summe b { font-family: var(--serif); font-weight: 500; font-size: 1.6rem; color: var(--minze); }
+  .schein .foot { text-align: center; font-size: .85rem; color: var(--muted); font-style: italic; margin-top: 1.4rem; font-family: var(--serif); }
+  .schein .ok { position: absolute; right: 1.4rem; bottom: 1.2rem; padding: .25rem .6rem; border: 1.5px solid oklch(0.8 0.17 145 / .8); color: oklch(0.85 0.15 145); border-radius: .35rem; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; rotate: -8deg; }
+
+  /* ---------- Funktionen ---------- */
+  .feature { padding: 5.5rem 0; position: relative; overflow-x: clip; }
+  .feature + .feature { border-top: 1px solid oklch(1 0 0 / .06); }
+  .feature-grid { display: grid; gap: 3rem; align-items: center; }
+  .feature .text h2 { margin: .8rem 0 1.1rem; }
+  .ticks { list-style: none; margin-top: 1.5rem; display: grid; gap: .75rem; }
+  .ticks li { display: flex; gap: .8rem; color: oklch(0.9 0.012 85); }
+  .ticks li::before { content: ""; flex: none; width: 1.35rem; height: 1.35rem; margin-top: .15rem; border-radius: 50%; background: var(--gold-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2bd3c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/62% no-repeat; border: 1px solid oklch(0.83 0.15 80 / .35); }
+  .tags { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.4rem; }
+  .tags span { padding: .35rem .75rem; border-radius: 999px; font-size: .85rem; border: 1px solid var(--line); background: oklch(1 0 0 / .04); }
+
+  /* Bühne mit Browser-Fenstern */
+  .stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 480px; }
+  .glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, oklch(0.6 0.12 175 / .25), transparent 65%); filter: blur(10px); top: 50%; left: 50%; translate: -50% -50%; z-index: -1; }
+  .win { width: min(100%, 520px); border-radius: .9rem; overflow: hidden; background: #0c0f16; box-shadow: 0 40px 80px -30px oklch(0 0 0 / .9), 0 0 0 1px oklch(1 0 0 / .12); }
+  .win .bar { display: flex; align-items: center; gap: .4rem; padding: .55rem .8rem; background: linear-gradient(180deg, #2a3142, #1f2532); }
+  .win .bar i { width: .62rem; height: .62rem; border-radius: 50%; background: #ff5f57; } .win .bar i:nth-child(2) { background: #febc2e; } .win .bar i:nth-child(3) { background: #28c840; }
+  .win .bar span { flex: 1; margin-left: .6rem; padding: .18rem .7rem; border-radius: .4rem; background: oklch(0 0 0 / .3); font-size: .7rem; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .win img { width: 100%; }
+  .stage .win.back { position: absolute; width: min(82%, 440px); transform: translate(-16%, -20%) rotate(-3deg); filter: brightness(.6) saturate(.85); }
+  .stage .win.back img { height: 270px; object-fit: cover; object-position: top left; }
+  .stage .win.front { position: relative; width: min(90%, 480px); transform: translate(10%, 14%) rotate(1.5deg); }
+  .stage.flip .win.back { transform: translate(16%, -20%) rotate(3deg); }
+  .stage.flip .win.front { transform: translate(-10%, 14%) rotate(-1.5deg); }
+
+  .chip { position: absolute; z-index: 3; display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem; border-radius: .9rem; font-size: .85rem; background: oklch(0.25 0.04 260 / .88); border: 1px solid var(--line); backdrop-filter: blur(10px); box-shadow: 0 18px 40px -18px oklch(0 0 0 / .9); white-space: nowrap; }
+  .chip.eins { top: 4%; right: calc(50% - 250px); rotate: 3deg; }
+  .chip.zwei { top: 46%; left: calc(50% - 270px); rotate: -3deg; }
+  .chip.drei { bottom: 2%; left: calc(50% - 230px); rotate: -2deg; }
+  .chip .plus { color: var(--minze); } .chip .minus { color: var(--rot); }
+
+  /* ---------- Tresor (kleine Karten) ---------- */
+  .tresor-sec { padding: 5.5rem 0; border-top: 1px solid oklch(1 0 0 / .06); }
+  .tresor { display: grid; gap: 1.2rem; margin-top: 2.6rem; }
+  .fach { position: relative; padding: 1.6rem 1.4rem; border-radius: 1.1rem; background: oklch(0.23 0.035 260 / .7); border: 1px solid var(--line); overflow: hidden; }
+  .fach::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--gold), transparent); opacity: .7; }
+  .fach .ico { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: .7rem; background: var(--minze-soft); font-size: 1.15rem; margin-bottom: 1rem; }
+  .fach h3 { font-size: 1.3rem; margin-bottom: .3rem; }
+  .fach p { color: var(--muted); font-size: .95rem; }
+
+  /* ---------- So geht's ---------- */
+  .steps-sec { padding: 6rem 0; text-align: center; }
+  .steps-sec .lead { margin: 1rem auto 0; }
+  .steps { display: grid; gap: 1.2rem; margin-top: 3rem; text-align: left; }
+  .step { position: relative; padding: 1.6rem 1.4rem; border-radius: 1.1rem; background: oklch(0.23 0.035 260 / .7); border: 1px solid var(--line); }
+  .step .n { position: absolute; top: .6rem; right: 1rem; font-family: var(--serif); font-style: italic; font-size: 3rem; color: var(--gold); opacity: .55; line-height: 1; }
+  .step .ico { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: .7rem; background: var(--minze-soft); font-size: 1.15rem; margin-bottom: 1rem; }
+  .step h3 { font-size: 1.35rem; margin-bottom: .3rem; }
+  .step p { color: var(--muted); font-size: .95rem; }
+
+  /* ---------- Quittung / Aufruf ---------- */
+  .reserve { padding: 2rem 0 6rem; }
+  .ticket { position: relative; max-width: 560px; margin: 0 auto; padding: 3.4rem 2rem 2rem; text-align: center; border-radius: 1.4rem; background: linear-gradient(165deg, oklch(0.27 0.045 250), oklch(0.2 0.035 260)); border: 1px solid oklch(0.83 0.15 80 / .35); box-shadow: 0 40px 90px -40px oklch(0 0 0 / .95); overflow: hidden; }
+  .ticket > .banderole { position: absolute; top: 0; left: 0; right: 0; height: 1.25rem; }
+  .ticket::before, .ticket::after { content: ""; position: absolute; top: 58%; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); }
+  .ticket::before { left: -14px; } .ticket::after { right: -14px; }
+  .stempel { display: inline-block; padding: .35rem .9rem; border: 1.5px solid var(--gold); color: var(--gold); border-radius: .4rem; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; rotate: -4deg; margin-bottom: 1.2rem; }
+  .stempel em { font-family: var(--serif); text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
+  .ticket h2 { font-size: clamp(1.9rem, 6vw, 2.6rem); }
+  .ticket p { color: var(--muted); margin: 1rem auto 1.6rem; max-width: 26rem; }
+  .ticket .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+  .ticket .meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.2rem 2rem; margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px dashed oklch(1 0 0 / .25); font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+
+  footer { padding: 2rem 0 3rem; border-top: 1px solid oklch(1 0 0 / .07); font-size: .85rem; color: var(--muted); }
+  footer b { color: var(--fg); font-weight: 600; }
+  footer a { text-decoration: underline; text-underline-offset: 2px; }
+  footer .copy { margin-top: 1.4rem; text-align: center; font-size: .8rem; letter-spacing: .06em; opacity: .85; }
+
+  /* Einblenden beim Scrollen */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .static .reveal { opacity: 1; transform: none; transition: none; }
+
+  @media (min-width: 900px) {
+    .schein-grid, .feature-grid { grid-template-columns: 1fr 1.1fr; }
+    .feature.rev .feature-grid { grid-template-columns: 1.1fr 1fr; }
+    .feature.rev .feature-grid .text { order: 2; }
+    .steps, .tresor { grid-template-columns: repeat(3, 1fr); }
+    /* Breite Bildschirme: Text links, Kasse in eigener Spalte rechts */
+    .hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30vw, 360px); column-gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+    .hero-inner > :not(.kasse) { grid-column: 1; }
+    .hero-inner > .open-sign { justify-self: start; }
+    .kasse { grid-column: 2; grid-row: 1 / span 4; width: 100%; margin: 6rem 0 0; }
+    .hero h1 { font-size: clamp(3rem, 7vw, 6rem); }
+  }
+  @media (max-width: 620px) {
+    .stage { min-height: 360px; }
+    .stage .win.back { width: 78%; transform: translate(-12%, -26%) rotate(-3deg); }
+    .stage .win.back img { height: 170px; }
+    .stage .win.front { width: 92%; transform: translate(4%, 12%) rotate(1.5deg); }
+    .stage.flip .win.back { transform: translate(12%, -26%) rotate(3deg); }
+    .stage.flip .win.front { transform: translate(-4%, 12%) rotate(-1.5deg); }
+    .scroll-cue { display: none; }
+    .chip { font-size: .78rem; }
+    .chip.eins { right: .3rem; } .chip.zwei { left: .3rem; } .chip.drei { left: .8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="tisch" aria-hidden="true">
+    <div class="lampe"></div>
+    <div class="glanz" id="glanz"></div>
+  </div>
+  <div class="wrap hero-inner reveal">
+    <!-- Kasse: Buchungen fallen als Münzen auf den Stapel -->
+    <div class="kasse" id="kasse" aria-hidden="true">
+      <div class="ring zwei"></div>
+      <div class="teller"></div>
+      <div class="ring"></div>
+      <div class="stapel" id="stapel"></div>
+    </div>
+    <span class="open-sign"><i></i> Kasse offen · lokal &amp; privat</span>
+    <h1><span class="small">Ein Abend mit dem Kassenbuch</span>Deine <em>Finanzen</em></h1>
+    <p>Konten, Cashflow, Abos, Depot und Dividenden an einem Ort – auf den Cent genau gebucht und zum Nettovermögen zusammengerechnet. Ohne Cloud, ohne Anmeldung.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">💶 Zur App</a>
+      <a class="btn btn-ghost" href="#los">So geht's</a>
+    </div>
+  </div>
+  <div class="scroll-cue">Weiter</div>
+</header>
+
+<section class="schein-sec">
+  <div class="wrap schein-grid">
+    <div class="reveal">
+      <span class="eyebrow">Der Kontoauszug</span>
+      <h2 style="margin:.8rem 0 1.1rem">Viele Konten, viele Abbuchungen. <em>Ein Kassenbuch.</em></h2>
+      <p class="lead">Girokonto, Tagesgeld, Kreditkarte, Autokredit, dazu Netflix, Miete und der ETF-Sparplan – das Geld verteilt sich, der Überblick geht verloren. Die Finanz-App holt alles zurück auf eine Seite und rechnet aus, was dir unterm Strich gehört.</p>
+    </div>
+    <div class="schein reveal">
+      <div class="banderole" aria-hidden="true"><span>FINANZEN</span><i>€</i><span>CENTGENAU GEBUCHT</span><i>€</i><span>FINANZEN</span><i>€</i><span>CENTGENAU GEBUCHT</span><i>€</i><span>FINANZEN</span></div>
+      <h3>Kontoauszug</h3>
+      <div class="sub">Abschluss 2026 · alle Posten geprüft</div>
+      <div class="flourish">✦</div>
+      <div class="zeile"><span class="name">Kontoarten<span class="desc">Giro, Tagesgeld, Sparkonto, Kreditkarte, Darlehen, Bargeld</span></span><span class="dots"></span><span class="num">6</span></div>
+      <div class="zeile"><span class="name">Abo-Rhythmen<span class="desc">wöchentlich, monatlich, vierteljährlich, jährlich</span></span><span class="dots"></span><span class="num">4</span></div>
+      <div class="zeile"><span class="name">Banken erkannt<span class="desc">Sparkasse, ING, DKB, comdirect, Volksbank, N26</span></span><span class="dots"></span><span class="num">6</span></div>
+      <div class="zeile"><span class="name">Sprachen<span class="desc">Deutsch und Englisch, mit Zahlen im passenden Format</span></span><span class="dots"></span><span class="num">2</span></div>
+      <div class="summe"><span>Kosten im Monat</span><b>0,00 €</b></div>
+      <div class="foot">Gebucht, geprüft, abgeschlossen.</div>
+      <span class="ok">Gebucht</span>
+    </div>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="text reveal">
+      <span class="eyebrow">Dashboard · Nettovermögen</span>
+      <h2>Was dir <em>wirklich</em> gehört.</h2>
+      <p class="lead">Kontostände aller Konten plus aktueller Depotwert, minus Kredite – das Nettovermögen steht ganz oben. Darunter, wohin das Geld im Monat geflossen ist.</p>
+      <ul class="ticks">
+        <li><span>Kacheln für Nettovermögen, Kontostand, Depotwert, Fixkosten und Einnahmen</span></li>
+        <li><span>Ausgaben nach Kategorie als Torte, Monat für Monat durchblättern</span></li>
+        <li><span>Depotwert-Entwicklung mit historischen Schlusskursen – 1 Monat bis „Max“</span></li>
+      </ul>
+    </div>
+    <div class="stage reveal">
+      <div class="glow"></div>
+      <div class="win back"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/accounts</span></div><img src="vorstellung/img/konten.jpg" alt="" loading="lazy"></div>
+      <div class="win front"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de</span></div><img src="vorstellung/img/dashboard.jpg" alt="Dashboard mit Nettovermögen, Kontostand, Depotwert, Ausgaben-Torte und Depotverlauf" loading="lazy"></div>
+      <div class="chip eins">🏦 Konten + Depot = Nettovermögen</div>
+      <div class="chip drei">🍩 Ausgaben nach Kategorie</div>
+    </div>
+  </div>
+</section>
+
+<section class="feature rev">
+  <div class="wrap feature-grid">
+    <div class="text reveal">
+      <span class="eyebrow">Cashflow · Umbuchungen</span>
+      <h2>Jeder Euro mit <em>Absender</em>.</h2>
+      <p class="lead">Einnahmen und Ausgaben je Monat, gefiltert nach Konto oder Art. Geld, das nur von einem Konto aufs andere wandert, ist eine Umbuchung – und verfälscht keine Bilanz.</p>
+      <ul class="ticks">
+        <li><span>Einnahmen grün, Ausgaben rot, Saldo des Monats auf einen Blick</span></li>
+        <li><span>Umbuchungen wie „Girokonto → Tagesgeld“ zählen nicht als Ausgabe</span></li>
+        <li><span>Jede Buchung gehört zu einem Konto; Kontostand = Startguthaben + Buchungen</span></li>
+      </ul>
+    </div>
+    <div class="stage flip reveal">
+      <div class="glow"></div>
+      <div class="win back"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/recurring</span></div><img src="vorstellung/img/abos.jpg" alt="" loading="lazy"></div>
+      <div class="win front"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/transactions</span></div><img src="vorstellung/img/cashflow.jpg" alt="Cashflow eines Monats mit Einnahmen, Ausgaben, Saldo und Buchungsliste" loading="lazy"></div>
+      <div class="chip eins">⇄ Girokonto → Tagesgeld</div>
+      <div class="chip drei"><span class="plus">+3.200,00 €</span> · <span class="minus">−1.311,17 €</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap feature-grid">
+    <div class="text reveal">
+      <span class="eyebrow">Abos &amp; Daueraufträge</span>
+      <h2>Bucht sich <em>von selbst</em>.</h2>
+      <p class="lead">Miete, Gehalt, Streaming, Sparplan und Kreditrate einmal anlegen – ab dann erscheint jede fällige Buchung pünktlich, auch nach Wochen ohne Blick in die App.</p>
+      <div class="tags"><span>🔁 wöchentlich</span><span>📅 monatlich</span><span>🗓️ vierteljährlich</span><span>🎆 jährlich</span></div>
+      <ul class="ticks">
+        <li><span>Fixkosten pro Monat und pro Jahr, andere Rhythmen anteilig umgerechnet</span></li>
+        <li><span>Pausieren, ändern, Konto wechseln – gebuchte Termine bleiben erhalten</span></li>
+        <li><span>Aus einer Ausgabe wird mit einem Klick eine wiederkehrende Umbuchung</span></li>
+      </ul>
+    </div>
+    <div class="stage reveal">
+      <div class="glow"></div>
+      <div class="win back"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/transactions</span></div><img src="vorstellung/img/cashflow.jpg" alt="" loading="lazy"></div>
+      <div class="win front"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/recurring</span></div><img src="vorstellung/img/abos.jpg" alt="Abos und Daueraufträge mit Fixkosten pro Monat und Jahr" loading="lazy"></div>
+      <div class="chip eins">📌 982,47 € Fixkosten im Monat</div>
+      <div class="chip drei">🔁 Netflix · nächste Buchung am 15.</div>
+    </div>
+  </div>
+</section>
+
+<section class="feature rev">
+  <div class="wrap feature-grid">
+    <div class="text reveal">
+      <span class="eyebrow">Depot · Dividenden</span>
+      <h2>Das Depot <em>zahlt mit</em>.</h2>
+      <p class="lead">Käufe mit Ticker-Symbol erfassen, Kurse kommen von Yahoo Finance und werden in Euro umgerechnet. Ausschüttungen erkennt die App selbst und schlägt sie zum Buchen vor.</p>
+      <ul class="ticks">
+        <li><span>Depotwert, Einstand, Gewinn/Verlust und Gesamtrendite inklusive Dividenden</span></li>
+        <li><span>Aktien und ETFs in Euro, Dollar oder Pfund – alles in EUR zusammengerechnet</span></li>
+        <li><span>Dividenden-Vorschläge mit Netto-Schätzung nach Steuer, buchen oder verknüpfen</span></li>
+      </ul>
+    </div>
+    <div class="stage flip reveal">
+      <div class="glow"></div>
+      <div class="win back"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/portfolio</span></div><img src="vorstellung/img/portfolio.jpg" alt="" loading="lazy"></div>
+      <div class="win front"><div class="bar"><i></i><i></i><i></i><span>localhost:3000/de/dividends</span></div><img src="vorstellung/img/dividenden.jpg" alt="Erkannte Dividenden mit Netto-Schätzung und Buchen-Knopf" loading="lazy"></div>
+      <div class="chip eins">📈 G/V <span class="plus">+29,48 %</span></div>
+      <div class="chip drei">💸 4 neue Dividenden erkannt</div>
+    </div>
+  </div>
+</section>
+
+<section class="tresor-sec">
+  <div class="wrap">
+    <span class="eyebrow reveal">Der Tresor</span>
+    <h2 class="reveal" style="margin-top:.8rem">Was sonst noch <em>sicher verwahrt</em> ist.</h2>
+    <div class="tresor">
+      <div class="fach reveal"><div class="ico">📄</div><h3>CSV-Import</h3><p>Kontoauszug hineinziehen, Bank wird erkannt, Kategorien per Regel vergeben. Doppelte Buchungen fallen auf, ein ganzer Import lässt sich zurücknehmen.</p></div>
+      <div class="fach reveal"><div class="ico">🔒</div><h3>Bleibt bei dir</h3><p>Alle Daten liegen in einer SQLite-Datei auf deinem Rechner. Keine Anmeldung, keine Cloud – nur die Kurse kommen aus dem Netz.</p></div>
+      <div class="fach reveal"><div class="ico">🧮</div><h3>Auf den Cent genau</h3><p>Beträge werden als ganze Cent gespeichert, Termine ohne Zeitzonen-Verschiebung gerechnet. Kein Rundungsrauschen, kein Tag zu früh.</p></div>
+      <div class="fach reveal"><div class="ico">🌙</div><h3>Hell oder dunkel</h3><p>Folgt dem System oder bleibt fest hell bzw. dunkel – ohne Aufblitzen beim Laden.</p></div>
+      <div class="fach reveal"><div class="ico">🌍</div><h3>Deutsch &amp; Englisch</h3><p>Umschalten mit einem Klick, Zahlen und Datum im passenden Format. Beträge wie <code>1.234,56</code> und <code>1,234.56</code> werden beide verstanden.</p></div>
+      <div class="fach reveal"><div class="ico">🧾</div><h3>Offen auf GitHub</h3><p>Quelltext unter MIT-Lizenz – nachlesen, anpassen, selbst betreiben.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="steps-sec" id="los">
+  <div class="wrap">
+    <span class="eyebrow reveal">In drei Schritten</span>
+    <h2 class="reveal" style="margin-top:.8rem">So wird <em>gebucht</em>.</h2>
+    <p class="lead reveal">Einmal einrichten, dann reicht ein Blick am Monatsende.</p>
+    <div class="steps">
+      <div class="step reveal"><span class="n">1</span><div class="ico">💻</div><h3>Starten</h3><p>Projekt von GitHub holen, <code>npm install</code> und <code>npm run dev</code> – die App läuft im Browser unter <code>localhost:3000</code>.</p></div>
+      <div class="step reveal"><span class="n">2</span><div class="ico">🏦</div><h3>Konten anlegen</h3><p>Konten mit Startguthaben eintragen, Kontoauszüge als CSV hineinziehen, Abos und Daueraufträge anlegen.</p></div>
+      <div class="step reveal"><span class="n">3</span><div class="ico">📊</div><h3>Zurücklehnen</h3><p>Abos buchen sich selbst, Kurse und Dividenden kommen von allein – das Dashboard zeigt, was übrig bleibt.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="reserve">
+  <div class="wrap">
+    <div class="ticket reveal">
+      <div class="banderole" aria-hidden="true"><span>FINANZEN</span><i>€</i><span>CENTGENAU GEBUCHT</span><i>€</i><span>FINANZEN</span><i>€</i><span>CENTGENAU GEBUCHT</span><i>€</i><span>FINANZEN</span></div>
+      <span class="stempel">Kassensturz <em>heute</em></span>
+      <h2>Das Kassenbuch liegt <em>offen</em>.</h2>
+      <p>Erstes Konto anlegen, Kontoauszug hineinziehen – den Rest rechnet die App.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/">💶 Zur App</a>
+        <a class="btn btn-ghost" href="https://github.com/howard-web/finanz_app">Auf GitHub</a>
+      </div>
+      <div class="meta"><span>Werbung: keine</span><span>Tracker: keine</span><span>Cloud: keine</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><b>Finanzen</b> · lokale Web-App für Konten, Cashflow, Abos, Depot und Dividenden. Die Daten liegen in einer SQLite-Datei auf dem eigenen Rechner; nur Kurse und Dividenden werden bei Yahoo Finance abgefragt. Keine Tracker, keine externen Schriften. Bildschirmfotos mit Beispieldaten. Quelltext auf <a href="https://github.com/howard-web/finanz_app">GitHub</a> (MIT-Lizenz).
+    <p class="copy">© 2026 Ralf Völker</p></div>
+</footer>
+
+<script>
+  (function () {
+    'use strict';
+    var params = new URLSearchParams(location.search);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Münzstapel aufbauen
+    var stapel = document.getElementById('stapel');
+    var HOEHE = 6;
+    for (var k = 0; k < HOEHE; k++) {
+      var m = document.createElement('div');
+      m.className = 'muenze';
+      m.style.bottom = (k * 11) + '%';
+      m.style.zIndex = k;
+      if (k === HOEHE - 1) m.innerHTML = '<span>€</span>';
+      stapel.appendChild(m);
+    }
+
+    if (!reduce) {
+      // Glitzern im Lampenlicht
+      var gl = document.getElementById('glanz');
+      for (var i = 0; i < 30; i++) {
+        var d = document.createElement('i');
+        d.style.cssText = '--x:' + (40 + Math.random() * 55).toFixed(1) + '%;--y:' + (10 + Math.random() * 65).toFixed(1) + '%;--d:' + (6 + Math.random() * 8).toFixed(1) + 's;--delay:-' + (Math.random() * 12).toFixed(1) + 's;--sx:' + (Math.random() * 60 - 30).toFixed(0) + 'px';
+        gl.appendChild(d);
+      }
+
+      // Buchungen fallen als Münzen auf den Stapel, der Betrag steigt auf
+      var kasse = document.getElementById('kasse');
+      var buchungen = [
+        ['+', '3.200,00 € Gehalt'], ['−', '13,99 € Netflix'], ['+', '27,61 € Dividende'], ['−', '950,00 € Miete'],
+        ['+', '1,86 € Dividende'], ['−', '58,00 € Deutschlandticket'], ['−', '112,20 € Wocheneinkauf'], ['−', '10,99 € Spotify']
+      ];
+      var n = 0;
+      var muenze = function () {
+        var b = buchungen[n++ % buchungen.length];
+        var f = document.createElement('div');
+        var dauer = 1.1 + Math.random() * 0.3;
+        f.className = 'fall';
+        f.textContent = '€';
+        f.style.cssText = '--d:' + dauer.toFixed(2) + 's;--x0:' + (Math.random() * 60 - 30).toFixed(0) + '%;--r:' + (Math.random() * 40 - 20).toFixed(0) + 'deg';
+        kasse.appendChild(f);
+        setTimeout(function () {
+          f.remove();
+          var t = document.createElement('span');
+          t.className = 'betrag ' + (b[0] === '+' ? 'plus' : 'minus');
+          t.textContent = b[0] + b[1];
+          kasse.appendChild(t);
+          setTimeout(function () { t.remove(); }, 1700);
+        }, dauer * 1000);
+      };
+      setTimeout(function () { muenze(); setInterval(muenze, 2600); }, 900);
+    }
+
+    // Einblenden beim Scrollen (?static: alles sofort sichtbar, z. B. für Bildschirmfotos)
+    if (params.has('static') || !('IntersectionObserver' in window)) { document.documentElement.classList.add('static'); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ export const de = {
   },
   theme: { label: "Farbschema", system: "System", light: "Hell", dark: "Dunkel" },
   language: { label: "Sprache", de: "Deutsch", en: "English" },
-  footer: { version: "Version" },
+  footer: { version: "Version", about: "Was kann die App?" },
   common: {
     transfer: "Umbuchung",
     account: "Konto",
