@@ -12,7 +12,10 @@ Nutzer-Doku steht in `README.md`; diese Datei hält fest, was man beim Weiterent
 - **Commits und Pushes nur auf ausdrücklichen Wunsch.** Vorher fragen, ob getrennte Commits oder einer. Git-Autor in diesem Repo: `Ralf Völker <45321181+howard-web@users.noreply.github.com>` (anonyme GitHub-Adresse, bewusst gewählt – nie die private E-Mail verwenden).
 - Änderungen immer selbst verifizieren: `npx tsc --noEmit`, `npm run lint`, `npm run build`, dann im Browser ansehen (hell **und** dunkel, ggf. DE **und** EN).
 - **Die echte Datenbank `prisma/dev.db` enthält Nutzerdaten – nie zurücksetzen, nie `db:seed` darauf ausführen.** Zum Testen/für Screenshots eine Wegwerf-DB nutzen (siehe unten).
-- Der Dev-Server läuft normalerweise auf Port 3000 mit der echten DB. Nach Tests mit der Test-DB wieder normal starten (`npm run dev`).
+- **Port 3000 gehört dem Autostart-Dienst** (LaunchAgent `~/Library/LaunchAgents/de.finanzen.app.plist`, Label `de.finanzen.app`): `next start` mit dem fertigen Build und der echten DB, Log `~/Library/Logs/finanzen.log`. Der Nutzer benutzt die installierte Web-App darüber.
+  - Nach Code-Änderungen/Updates: prüfen, dann `npm run build` und `launchctl kickstart -k gui/$(id -u)/de.finanzen.app` (sonst liefert der Dienst alte oder kaputte Dateien – der Build überschreibt `.next` unter dem laufenden Server).
+  - Dev-Server zum Entwickeln auf anderem Port: `npm run dev -- -p 3002`. Tests mit Test-DB weiter auf Port 3001.
+  - node hat Festplattenvollzugriff (Projekt liegt in `~/Documents`, sonst hängt der Dienst still). Nach `brew upgrade node` ändert sich der Cellar-Pfad → Nutzer muss die Freigabe erneuern.
 
 ## Befehle
 

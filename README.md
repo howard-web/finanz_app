@@ -102,6 +102,47 @@ Dann im Browser einmalig als App installieren; sie öffnet sich danach in einem 
 
 Der Server (`npm run app`) muss laufen, solange die App benutzt wird. Nach Code-Änderungen einfach neu starten – `npm run app` baut jedes Mal neu.
 
+### Autostart beim Anmelden (macOS)
+
+Damit die installierte App immer funktioniert, kann macOS den Server beim Anmelden im Hintergrund starten (und nach einem Absturz neu starten). Dafür eine Datei `~/Library/LaunchAgents/de.finanzen.app.plist` anlegen – Pfade anpassen:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>de.finanzen.app</string>
+  <key>WorkingDirectory</key><string>/Pfad/zu/finanz_app</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>node_modules/next/dist/bin/next</string>
+    <string>start</string><string>-H</string><string>localhost</string><string>-p</string><string>3000</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>NODE_ENV</key><string>production</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>StandardOutPath</key><string>/Users/DEIN-NAME/Library/Logs/finanzen.log</string>
+  <key>StandardErrorPath</key><string>/Users/DEIN-NAME/Library/Logs/finanzen.log</string>
+</dict>
+</plist>
+```
+
+Der Dienst startet den fertigen Build, also vorher einmal `npm run build` ausführen. Steuerung:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.finanzen.app.plist   # einschalten (startet sofort)
+launchctl kickstart -k gui/$(id -u)/de.finanzen.app                             # neu starten, z. B. nach npm run build
+launchctl bootout gui/$(id -u)/de.finanzen.app                                  # ausschalten (bis zum nächsten bootstrap)
+tail -f ~/Library/Logs/finanzen.log                                             # Ausgaben ansehen
+```
+
+> **Liegt das Projekt in „Dokumente“, „Schreibtisch“ oder „Downloads“?** Dann blockiert macOS den Zugriff für Hintergrunddienste ohne Rückfrage – der Server hängt still. Abhilfe: Systemeinstellungen → Datenschutz & Sicherheit → Festplattenvollzugriff → „+“ → mit ⌘⇧G den echten Node-Pfad wählen (`readlink -f $(which node)`, z. B. `/opt/homebrew/Cellar/node/<version>/bin/node`). Nach einem Node-Update ändert sich dieser Pfad; dann die Freigabe erneuern. Alternativ das Projekt außerhalb dieser Ordner ablegen.
+
+Solange der Dienst läuft, ist Port 3000 belegt: `npm run app` und `npm run dev` dann auf einem anderen Port starten (`npm run dev -- -p 3002`) oder den Dienst vorher ausschalten.
+
 ### Erste Schritte mit eigenen Daten
 
 1. **Konten:** deine Konten anlegen und jeweils den aktuellen Kontostand mit Datum als Startguthaben eintragen (Darlehen mit negativem Betrag), damit das Nettovermögen stimmt.
